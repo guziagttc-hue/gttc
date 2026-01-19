@@ -15,6 +15,7 @@ import {
   Wallet,
   AreaChart,
   LogOut,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -34,6 +35,7 @@ const navItems = [
   { href: "/expenses", label: "ব্যয় (Expenses)", icon: TrendingDown },
   { href: "/accounts", label: "ব্যাংক ও হিসাব", icon: Wallet },
   { href: "/reports", label: "রিপোর্ট", icon: AreaChart },
+  { href: "/online-applications", label: "অনলাইন আবেদন", icon: FileText },
 ];
 
 const pageTitles: { [key: string]: string } = {
@@ -43,6 +45,7 @@ const pageTitles: { [key: string]: string } = {
   "/expenses": "ব্যয় ম্যানেজমেন্ট",
   "/accounts": "ব্যাংক ও হিসাব",
   "/reports": "রিপোর্ট",
+  "/online-applications": "অনলাইন আবেদনসমূহ",
 };
 
 export function Header() {

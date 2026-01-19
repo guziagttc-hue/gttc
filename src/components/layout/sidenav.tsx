@@ -10,6 +10,7 @@ import {
   Wallet,
   AreaChart,
   Laptop,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ const navItems = [
   { href: "/expenses", label: "ব্যয় (Expenses)", icon: TrendingDown },
   { href: "/accounts", label: "ব্যাংক ও হিসাব", icon: Wallet },
   { href: "/reports", label: "রিপোর্ট", icon: AreaChart },
+  { href: "/online-applications", label: "অনলাইন আবেদন", icon: FileText },
 ];
 
 export function SideNav() {

@@ -34,6 +34,18 @@ export type Transaction = {
     date: string; // The original date string from user input
 }
 
+export type OnlineApplication = {
+  docId?: string;
+  name: string;
+  fatherName: string;
+  mobile: string;
+  age: number;
+  education: string;
+  address: string;
+  course: string;
+  createdAt: Timestamp;
+};
+
 export const courses = [
   "কম্পিউটার অফিস এপ্লিকেশন",
   "মোটর ড্রাইভিং কাম অটোমেকানিক্স",
