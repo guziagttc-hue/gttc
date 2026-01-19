@@ -26,6 +26,15 @@ import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
 import { format } from "date-fns";
 
+const toEnglish = (s: string): string => {
+  const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const englishNumerals = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  return s.split('').map(char => {
+    const index = bengaliNumerals.indexOf(char);
+    return index !== -1 ? englishNumerals[index] : char;
+  }).join('');
+};
+
 export default function ExpensePage() {
   const firestore = useFirestore();
   const transactionsRef = firestore ? collection(firestore, "transactions") : null;
@@ -43,10 +52,16 @@ export default function ExpensePage() {
       return;
     }
 
+    const numericAmount = Number(toEnglish(amount));
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      alert("অনুগ্রহ করে টাকার পরিমাণে সঠিক সংখ্যা লিখুন।");
+      return;
+    }
+
     await addDoc(transactionsRef, {
       type: 'expense',
       source: category, // Using 'source' field for category
-      amount: Number(amount),
+      amount: numericAmount,
       method: method,
       description: '', // Optional field
       date: format(new Date(), "dd-MM-yyyy"),
@@ -87,7 +102,7 @@ export default function ExpensePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">টাকার পরিমাণ</Label>
-                <Input id="amount" type="number" placeholder="৳" value={amount} onChange={e => setAmount(e.target.value)} />
+                <Input id="amount" type="text" inputMode="numeric" placeholder="৳" value={amount} onChange={e => setAmount(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="payment-method">পেমেন্ট মেথড</Label>

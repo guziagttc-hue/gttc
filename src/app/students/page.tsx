@@ -36,6 +36,15 @@ import { format } from "date-fns";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, updateDoc, doc, serverTimestamp, query, orderBy } from "firebase/firestore";
 
+const toEnglish = (s: string): string => {
+  const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  const englishNumerals = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  return s.split('').map(char => {
+    const index = bengaliNumerals.indexOf(char);
+    return index !== -1 ? englishNumerals[index] : char;
+  }).join('');
+};
+
 export default function StudentsPage() {
   const firestore = useFirestore();
   const studentsRef = firestore ? collection(firestore, "students") : null;
@@ -66,12 +75,18 @@ export default function StudentsPage() {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const totalFee = Number(newStudentCourseFee) || 0;
-    const paid = Number(newStudentPaidAmount) || 0;
+    const totalFee = Number(toEnglish(newStudentCourseFee)) || 0;
+    const paid = Number(toEnglish(newStudentPaidAmount)) || 0;
+
+    if (isNaN(totalFee) || isNaN(paid)) {
+      alert("অনুগ্রহ করে ফি এবং পরিশোধের পরিমাণে সঠিক সংখ্যা লিখুন।");
+      return;
+    }
+    
     const due = totalFee - paid;
 
-    if (!newStudentName || !newStudentMobile || !newStudentCourse || !totalFee || !studentsRef) {
-        alert("অনুগ্রহ করে ছাত্রের নাম, মোবাইল, কোর্স এবং কোর্স ফি পূরণ করুন।");
+    if (!newStudentName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !studentsRef) {
+        alert("অনুগ্রহ করে ছাত্রের নাম, মোবাইল, কোর্স এবং সঠিক কোর্স ফি পূরণ করুন।");
         return;
     }
     
@@ -104,7 +119,7 @@ export default function StudentsPage() {
   const handleTakePayment = async () => {
     if (!selectedStudent || !newPaymentAmount || !selectedStudent.docId || !firestore) return;
 
-    const paymentAmount = Number(newPaymentAmount);
+    const paymentAmount = Number(toEnglish(newPaymentAmount));
     if (isNaN(paymentAmount) || paymentAmount <= 0) {
         alert("অনুগ্রহ করে সঠিক পরিমাণ লিখুন।");
         return;
@@ -170,13 +185,13 @@ export default function StudentsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="course-fee">কোর্স ফি</Label>
-                <Input id="course-fee" type="number" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} />
+                <Input id="course-fee" type="text" inputMode="numeric" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
-                <Input id="paid-amount" type="number" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
+                <Input id="paid-amount" type="text" inputMode="numeric" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="admission-date">ভর্তির তারিখ</Label>
@@ -275,7 +290,7 @@ export default function StudentsPage() {
               <div>
                 <h4 className="font-semibold mb-2">নতুন পেমেন্ট যোগ করুন</h4>
                 <div className="flex items-center gap-2">
-                    <Input type="number" placeholder="টাকার পরিমাণ" className="flex-1" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
+                    <Input type="text" inputMode="numeric" placeholder="টাকার পরিমাণ" className="flex-1" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
                     <Button onClick={handleTakePayment}>পেমেন্ট নিন</Button>
                 </div>
               </div>
