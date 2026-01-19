@@ -9,7 +9,11 @@ export type Student = {
   docId?: string; // Firestore document ID
   id: string;
   name: string;
+  fatherName: string;
   mobile: string;
+  age: number;
+  education: string;
+  address: string;
   course: string;
   totalFee: number;
   paid: number;

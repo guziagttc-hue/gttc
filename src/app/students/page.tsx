@@ -35,6 +35,7 @@ import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, updateDoc, doc, serverTimestamp, query, orderBy } from "firebase/firestore";
+import { Textarea } from "@/components/ui/textarea";
 
 const toEnglish = (s: string): string => {
   const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -57,7 +58,11 @@ export default function StudentsPage() {
 
   // States for new student form
   const [newStudentName, setNewStudentName] = useState('');
+  const [newStudentFatherName, setNewStudentFatherName] = useState('');
   const [newStudentMobile, setNewStudentMobile] = useState('');
+  const [newStudentAge, setNewStudentAge] = useState('');
+  const [newStudentEducation, setNewStudentEducation] = useState('');
+  const [newStudentAddress, setNewStudentAddress] = useState('');
   const [newStudentCourse, setNewStudentCourse] = useState('');
   const [newStudentCourseFee, setNewStudentCourseFee] = useState('');
   const [newStudentPaidAmount, setNewStudentPaidAmount] = useState('');
@@ -77,16 +82,22 @@ export default function StudentsPage() {
 
     const totalFee = Number(toEnglish(newStudentCourseFee)) || 0;
     const paid = Number(toEnglish(newStudentPaidAmount)) || 0;
+    const age = Number(toEnglish(newStudentAge)) || 0;
 
-    if (isNaN(totalFee) || isNaN(paid)) {
-      alert("অনুগ্রহ করে ফি এবং পরিশোধের পরিমাণে সঠিক সংখ্যা লিখুন।");
-      return;
+    if (isNaN(totalFee) || isNaN(paid) || isNaN(age)) {
+        alert("অনুগ্রহ করে ফি, পরিশোধ এবং বয়সের পরিমাণে সঠিক সংখ্যা লিখুন।");
+        return;
     }
-    
+
+    if (age < 18) {
+        alert("ছাত্রের বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।");
+        return;
+    }
+
     const due = totalFee - paid;
 
-    if (!newStudentName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !studentsRef) {
-        alert("অনুগ্রহ করে ছাত্রের নাম, মোবাইল, কোর্স এবং সঠিক কোর্স ফি পূরণ করুন।");
+    if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !newStudentEducation || !newStudentAddress || !studentsRef) {
+        alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
         return;
     }
     
@@ -95,7 +106,11 @@ export default function StudentsPage() {
     const newStudentData = {
         id: `ST-${Date.now().toString().slice(-6)}`,
         name: newStudentName,
+        fatherName: newStudentFatherName,
         mobile: newStudentMobile,
+        age: age,
+        education: newStudentEducation,
+        address: newStudentAddress,
         course: newStudentCourse,
         totalFee: totalFee,
         paid: paid,
@@ -109,7 +124,11 @@ export default function StudentsPage() {
 
     // Reset form fields
     setNewStudentName('');
+    setNewStudentFatherName('');
     setNewStudentMobile('');
+    setNewStudentAge('');
+    setNewStudentEducation('');
+    setNewStudentAddress('');
     setNewStudentCourse('');
     setNewStudentCourseFee('');
     setNewStudentPaidAmount('');
@@ -159,20 +178,41 @@ export default function StudentsPage() {
           <form onSubmit={handleAddStudent} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="student-name">নাম</Label>
-                <Input id="student-name" placeholder="ছাত্রের নাম" value={newStudentName} onChange={e => setNewStudentName(e.target.value)} />
+                <Label htmlFor="student-name">শিক্ষার্থীর নাম</Label>
+                <Input id="student-name" placeholder="নাম লিখুন" value={newStudentName} onChange={e => setNewStudentName(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="mobile">মোবাইল নম্বর</Label>
-                <Input id="mobile" placeholder="017xxxxxxxx" value={newStudentMobile} onChange={e => setNewStudentMobile(e.target.value)} />
+                <Label htmlFor="father-name">পিতার নাম</Label>
+                <Input id="father-name" placeholder="পিতার নাম" value={newStudentFatherName} onChange={e => setNewStudentFatherName(e.target.value)} required />
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="mobile">মোবাইল নাম্বার</Label>
+                <Input id="mobile" placeholder="017xxxxxxxx" value={newStudentMobile} onChange={e => setNewStudentMobile(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="age">বয়স (নূন্যতম ১৮)</Label>
+                <Input id="age" type="text" inputMode="numeric" placeholder="বয়স লিখুন" value={newStudentAge} onChange={e => setNewStudentAge(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="education">শিক্ষাগত যোগ্যতা (নূন্যতম ৮ম শ্রেণি)</Label>
+                <Input id="education" placeholder="SSC / HSC / Class 8" value={newStudentEducation} onChange={e => setNewStudentEducation(e.target.value)} required />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+                <Label htmlFor="address">ঠিকানা</Label>
+                <Textarea id="address" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা" value={newStudentAddress} onChange={e => setNewStudentAddress(e.target.value)} required />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="course">কোর্স সিলেক্ট করুন</Label>
-                <Select value={newStudentCourse} onValueChange={setNewStudentCourse}>
+                <Select value={newStudentCourse} onValueChange={setNewStudentCourse} required>
                   <SelectTrigger id="course">
-                    <SelectValue placeholder="কোর্স সিলেক্ট করুন" />
+                    <SelectValue placeholder="একটি কোর্স সিলেক্ট করুন" />
                   </SelectTrigger>
                   <SelectContent>
                     {courses.map((course) => (
@@ -184,20 +224,22 @@ export default function StudentsPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="course-fee">কোর্স ফি</Label>
-                <Input id="course-fee" type="text" inputMode="numeric" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
-                <Input id="paid-amount" type="text" inputMode="numeric" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="admission-date">ভর্তির তারিখ</Label>
                 <DatePicker date={date} setDate={setDate} />
               </div>
             </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="course-fee">কোর্স ফি</Label>
+                <Input id="course-fee" type="text" inputMode="numeric" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
+                <Input id="paid-amount" type="text" inputMode="numeric" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
+              </div>
+            </div>
+
             <Button type="submit">সেভ করুন</Button>
           </form>
         </CardContent>
@@ -271,10 +313,17 @@ export default function StudentsPage() {
           </DialogHeader>
           {selectedStudent && (
             <div className="grid gap-6 py-4">
-              <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 text-sm">
                   <div><strong>আইডি:</strong> {selectedStudent.id}</div>
                   <div><strong>মোবাইল:</strong> {selectedStudent.mobile}</div>
+                  <div><strong>পিতার নাম:</strong> {selectedStudent.fatherName}</div>
+                  <div><strong>বয়স:</strong> {(selectedStudent.age || 0).toLocaleString('bn-BD')} বছর</div>
+                  <div><strong>শিক্ষাগত যোগ্যতা:</strong> {selectedStudent.education}</div>
                   <div><strong>কোর্স:</strong> {selectedStudent.course}</div>
+                  <div className="md:col-span-2"><strong>ঠিকানা:</strong> {selectedStudent.address}</div>
+
+                  <div className="md:col-span-2 my-2"><Separator /></div>
+
                   <div><strong>মোট ফি:</strong> ৳{selectedStudent.totalFee.toLocaleString('bn-BD')}</div>
                   <div><strong>পরিশোধিত:</strong> <span className="text-green-600 font-medium">৳{selectedStudent.paid.toLocaleString('bn-BD')}</span></div>
                   <div><strong>বাকি:</strong> <span className="text-destructive font-medium">৳{selectedStudent.due.toLocaleString('bn-BD')}</span></div>
