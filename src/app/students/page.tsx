@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { students, courses, type Student } from "@/lib/data";
+import { students as initialStudents, courses, type Student } from "@/lib/data";
 import { UserPlus, Search } from "lucide-react";
 import {
   Dialog,
@@ -32,11 +32,23 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
 
 export default function StudentsPage() {
+  const [students, setStudents] = useState<Student[]>(initialStudents);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // States for new student form
+  const [newStudentName, setNewStudentName] = useState('');
+  const [newStudentMobile, setNewStudentMobile] = useState('');
+  const [newStudentCourse, setNewStudentCourse] = useState('');
+  const [newStudentCourseFee, setNewStudentCourseFee] = useState('');
+  const [newStudentPaidAmount, setNewStudentPaidAmount] = useState('');
+  
+  // State for new payment
+  const [newPaymentAmount, setNewPaymentAmount] = useState('');
 
   const filteredStudents = students.filter(
     (student) =>
@@ -44,6 +56,74 @@ export default function StudentsPage() {
       student.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.mobile.includes(searchQuery)
   );
+
+  const handleAddStudent = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const totalFee = Number(newStudentCourseFee) || 0;
+    const paid = Number(newStudentPaidAmount) || 0;
+    const due = totalFee - paid;
+
+    if (!newStudentName || !newStudentMobile || !newStudentCourse || !totalFee) {
+        alert("অনুগ্রহ করে ছাত্রের নাম, মোবাইল, কোর্স এবং কোর্স ফি পূরণ করুন।");
+        return;
+    }
+
+    const newStudentData: Student = {
+        id: `ST-${101 + students.length}`,
+        name: newStudentName,
+        mobile: newStudentMobile,
+        course: newStudentCourse,
+        totalFee: totalFee,
+        paid: paid,
+        due: due,
+        status: due <= 0 ? 'Paid' : 'Due',
+        payments: paid > 0 ? [{ date: format(date || new Date(), "dd-MM-yyyy"), amount: paid }] : [],
+    };
+
+    setStudents([newStudentData, ...students]);
+
+    // Reset form fields
+    setNewStudentName('');
+    setNewStudentMobile('');
+    setNewStudentCourse('');
+    setNewStudentCourseFee('');
+    setNewStudentPaidAmount('');
+    setDate(new Date());
+  };
+
+  const handleTakePayment = () => {
+    if (!selectedStudent || !newPaymentAmount) return;
+
+    const paymentAmount = Number(newPaymentAmount);
+    if (isNaN(paymentAmount) || paymentAmount <= 0) {
+        alert("অনুগ্রহ করে সঠিক পরিমাণ লিখুন।");
+        return;
+    }
+
+    const updatedStudents = students.map(student => {
+        if (student.id === selectedStudent.id) {
+            const newPaid = student.paid + paymentAmount;
+            const newDue = student.totalFee - newPaid;
+            const updatedStudent: Student = {
+                ...student,
+                paid: newPaid,
+                due: newDue,
+                status: newDue <= 0 ? 'Paid' : 'Due',
+                payments: [
+                    ...student.payments,
+                    { date: format(new Date(), "dd-MM-yyyy"), amount: paymentAmount }
+                ]
+            };
+            setSelectedStudent(updatedStudent); // Update the view in the dialog
+            return updatedStudent;
+        }
+        return student;
+    });
+
+    setStudents(updatedStudents);
+    setNewPaymentAmount('');
+  };
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -55,21 +135,21 @@ export default function StudentsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="space-y-4">
+          <form onSubmit={handleAddStudent} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="student-name">নাম</Label>
-                <Input id="student-name" placeholder="ছাত্রের নাম" />
+                <Input id="student-name" placeholder="ছাত্রের নাম" value={newStudentName} onChange={e => setNewStudentName(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mobile">মোবাইল নম্বর</Label>
-                <Input id="mobile" placeholder="017xxxxxxxx" />
+                <Input id="mobile" placeholder="017xxxxxxxx" value={newStudentMobile} onChange={e => setNewStudentMobile(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="course">কোর্স সিলেক্ট করুন</Label>
-                <Select>
+                <Select value={newStudentCourse} onValueChange={setNewStudentCourse}>
                   <SelectTrigger id="course">
                     <SelectValue placeholder="কোর্স সিলেক্ট করুন" />
                   </SelectTrigger>
@@ -84,20 +164,20 @@ export default function StudentsPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="course-fee">কোর্স ফি</Label>
-                <Input id="course-fee" type="number" placeholder="5000" />
+                <Input id="course-fee" type="number" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
-                <Input id="paid-amount" type="number" placeholder="2000" />
+                <Input id="paid-amount" type="number" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="admission-date">ভর্তির তারিখ</Label>
                 <DatePicker date={date} setDate={setDate} />
               </div>
             </div>
-            <Button>সেভ করুন</Button>
+            <Button type="submit">সেভ করুন</Button>
           </form>
         </CardContent>
       </Card>
@@ -188,8 +268,8 @@ export default function StudentsPage() {
               <div>
                 <h4 className="font-semibold mb-2">নতুন পেমেন্ট যোগ করুন</h4>
                 <div className="flex items-center gap-2">
-                    <Input type="number" placeholder="টাকার পরিমাণ" className="flex-1" />
-                    <Button>পেমেন্ট নিন</Button>
+                    <Input type="number" placeholder="টাকার পরিমাণ" className="flex-1" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
+                    <Button onClick={handleTakePayment}>পেমেন্ট নিন</Button>
                 </div>
               </div>
               
