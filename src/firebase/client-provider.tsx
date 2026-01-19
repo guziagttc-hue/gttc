@@ -14,11 +14,7 @@ export function FirebaseClientProvider({
   const { firebaseApp, auth, firestore } = initializeFirebase();
 
   return (
-    <FirebaseProvider
-      firebaseApp={firebaseApp}
-      auth={auth}
-      firestore={firestore}
-    >
+    <FirebaseProvider value={{ firebaseApp, auth, firestore }}>
       {children}
     </FirebaseProvider>
   );
