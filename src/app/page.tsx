@@ -10,8 +10,8 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">আজকের মোট আয়</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳ ৫,৫০০</div>
-            <p className="text-xs text-muted-foreground">গতকাল: ৳ ৩,০০০</p>
+            <div className="text-2xl font-bold">৳ ০</div>
+            <p className="text-xs text-muted-foreground">গতকাল: ৳ ০</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-destructive">
@@ -19,8 +19,8 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">আজকের মোট ব্যয়</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳ ১,২০০</div>
-            <p className="text-xs text-muted-foreground">স্টাফ নাস্তা ও প্রিন্ট</p>
+            <div className="text-2xl font-bold">৳ ০</div>
+            <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-accent">
@@ -28,8 +28,8 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">এক্টিভ ছাত্রছাত্রী</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">১২০ জন</div>
-            <p className="text-xs text-muted-foreground">নতুন ভর্তি: ৫ জন</p>
+            <div className="text-2xl font-bold">০ জন</div>
+            <p className="text-xs text-muted-foreground">নতুন ভর্তি: ০ জন</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-primary">
@@ -37,7 +37,7 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">নেট প্রফিট (মাসিক)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">৳ ৪৫,০০০</div>
+            <div className="text-2xl font-bold text-green-600">৳ ০</div>
             <p className="text-xs text-muted-foreground">চলতি মাস</p>
           </CardContent>
         </Card>
@@ -49,7 +49,7 @@ export default function Home() {
           <CardTitle>নোটিশ বোর্ড</CardTitle>
         </CardHeader>
         <CardContent>
-          <p>আগামী শুক্রবার অফিস বন্ধ থাকবে। ব্যাচ নং ১০২ এর এক্সাম আগামী সপ্তাহে।</p>
+          <p>এখানে নোটিশ দেখানো হবে।</p>
         </CardContent>
       </Card>
     </div>

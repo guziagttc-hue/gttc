@@ -43,18 +43,18 @@ export default function ReportsPage() {
               <TableRow>
                 <TableCell>মোট আয় (চলতি মাস)</TableCell>
                 <TableCell className="text-right font-medium text-green-600">
-                  + ৳ ৮০,০০০
+                  + ৳ ০
                 </TableCell>
               </TableRow>
               <TableRow>
                 <TableCell>মোট ব্যয় (চলতি মাস)</TableCell>
                 <TableCell className="text-right font-medium text-destructive">
-                  - ৳ ৩৫,০০০
+                  - ৳ ০
                 </TableCell>
               </TableRow>
               <TableRow className="bg-muted/50 font-bold">
                 <TableCell>নিট লাভ</TableCell>
-                <TableCell className="text-right">= ৳ ৪৫,০০০</TableCell>
+                <TableCell className="text-right">= ৳ ০</TableCell>
               </TableRow>
             </TableBody>
           </Table>

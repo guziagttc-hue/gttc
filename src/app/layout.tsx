@@ -34,8 +34,7 @@ export default function RootLayout({
               {children}
             </main>
             <footer className="text-center p-4 text-muted-foreground text-xs">
-              &copy; {new Date().getFullYear()} Training Center Management System |
-              Developed for Demo
+              &copy; {new Date().getFullYear()} Training Center Management System
             </footer>
           </div>
         </div>

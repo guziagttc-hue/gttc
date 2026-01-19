@@ -19,7 +19,7 @@ export default function AccountsPage() {
                 <Wallet className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ১২,৫০০</div>
+                <div className="text-2xl font-bold">৳ ০</div>
               </CardContent>
             </Card>
             <Card>
@@ -28,7 +28,7 @@ export default function AccountsPage() {
                 <Landmark className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ৫০,০০০</div>
+                <div className="text-2xl font-bold">৳ ০</div>
               </CardContent>
             </Card>
             <Card>
@@ -37,7 +37,7 @@ export default function AccountsPage() {
                 <Smartphone className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ৮,০০০</div>
+                <div className="text-2xl font-bold">৳ ০</div>
               </CardContent>
             </Card>
           </div>
