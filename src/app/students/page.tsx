@@ -23,17 +23,27 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { students, courses, type Student } from "@/lib/data";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Search } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
+import { Separator } from "@/components/ui/separator";
 
 export default function StudentsPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredStudents = students.filter(
+    (student) =>
+      student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      student.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      student.mobile.includes(searchQuery)
+  );
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -95,6 +105,15 @@ export default function StudentsPage() {
       <Card>
         <CardHeader>
           <CardTitle>ছাত্র তালিকা</CardTitle>
+          <div className="relative mt-4">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="আইডি, নাম, বা মোবাইল দিয়ে সার্চ করুন..."
+              className="pl-8"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
         </CardHeader>
         <CardContent>
           <Table>
@@ -111,9 +130,13 @@ export default function StudentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {students.map((student) => (
+              {filteredStudents.map((student) => (
                 <TableRow key={student.id}>
-                  <TableCell>{student.id}</TableCell>
+                  <TableCell>
+                     <Button variant="link" className="p-0 h-auto" onClick={() => setSelectedStudent(student)}>
+                        {student.id}
+                      </Button>
+                  </TableCell>
                   <TableCell className="font-medium">{student.name}</TableCell>
                   <TableCell>{student.course}</TableCell>
                   <TableCell>৳{student.totalFee.toLocaleString('bn-BD')}</TableCell>
@@ -126,7 +149,7 @@ export default function StudentsPage() {
                   </TableCell>
                   <TableCell>
                     <Button variant="outline" size="sm" onClick={() => setSelectedStudent(student)}>
-                      পেমেন্ট দেখুন
+                      ডিটেইলস দেখুন
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -137,31 +160,66 @@ export default function StudentsPage() {
       </Card>
       
       <Dialog open={!!selectedStudent} onOpenChange={(isOpen) => !isOpen && setSelectedStudent(null)}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{selectedStudent?.name}-এর পেমেন্টের ইতিহাস</DialogTitle>
+            <DialogTitle>{selectedStudent?.name}-এর বিবরণ</DialogTitle>
+            <DialogDescription>
+              এখানে ছাত্রের সকল তথ্য ও পেমেন্টের ইতিহাস দেখুন।
+            </DialogDescription>
           </DialogHeader>
-          {selectedStudent && selectedStudent.payments.length > 0 ? (
-            <div className="grid gap-4 py-4">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>তারিখ</TableHead>
-                    <TableHead className="text-right">পরিমাণ</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {selectedStudent.payments.map((payment, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{payment.date}</TableCell>
-                      <TableCell className="text-right">৳{payment.amount.toLocaleString('bn-BD')}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+          {selectedStudent && (
+            <div className="grid gap-6 py-4">
+              <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+                  <div><strong>আইডি:</strong> {selectedStudent.id}</div>
+                  <div><strong>মোবাইল:</strong> {selectedStudent.mobile}</div>
+                  <div><strong>কোর্স:</strong> {selectedStudent.course}</div>
+                  <div><strong>মোট ফি:</strong> ৳{selectedStudent.totalFee.toLocaleString('bn-BD')}</div>
+                  <div><strong>পরিশোধিত:</strong> <span className="text-green-600 font-medium">৳{selectedStudent.paid.toLocaleString('bn-BD')}</span></div>
+                  <div><strong>বাকি:</strong> <span className="text-destructive font-medium">৳{selectedStudent.due.toLocaleString('bn-BD')}</span></div>
+                  <div className="flex items-center"><strong>অবস্থা:</strong> 
+                    <Badge variant={selectedStudent.status === 'Paid' ? 'default' : 'destructive'} className={`ml-2 ${selectedStudent.status === 'Paid' ? 'bg-green-500' : ''}`}>
+                      {selectedStudent.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
+                    </Badge>
+                  </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h4 className="font-semibold mb-2">নতুন পেমেন্ট যোগ করুন</h4>
+                <div className="flex items-center gap-2">
+                    <Input type="number" placeholder="টাকার পরিমাণ" className="flex-1" />
+                    <Button>পেমেন্ট নিন</Button>
+                </div>
+              </div>
+              
+              <Separator />
+
+              <div>
+                <h4 className="font-semibold mb-4">পেমেন্টের ইতিহাস</h4>
+                {selectedStudent.payments.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>তারিখ</TableHead>
+                        <TableHead className="text-right">পরিমাণ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {selectedStudent.payments.map((payment, index) => (
+                        <TableRow key={index}>
+                          <TableCell>{payment.date}</TableCell>
+                          <TableCell className="text-right">৳{payment.amount.toLocaleString('bn-BD')}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="text-muted-foreground text-sm">কোনো পেমেন্টের রেকর্ড নেই।</p>
+                )}
+              </div>
+
             </div>
-          ) : (
-            <p className="py-4">কোনো পেমেন্টের রেকর্ড নেই।</p>
           )}
         </DialogContent>
       </Dialog>
