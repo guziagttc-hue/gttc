@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { FileText, Printer } from "lucide-react";
-import { ReportAnalyzer } from "./report-analyzer";
 
 export default function ReportsPage() {
   return (
@@ -65,8 +64,6 @@ export default function ReportsPage() {
           </div>
         </CardContent>
       </Card>
-
-      <ReportAnalyzer />
     </div>
   );
 }
