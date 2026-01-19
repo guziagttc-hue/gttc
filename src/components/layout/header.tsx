@@ -14,8 +14,18 @@ import {
   TrendingDown,
   Wallet,
   AreaChart,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAuth, useUser } from "@/firebase";
+import { signOut } from "firebase/auth";
+
 
 const navItems = [
   { href: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
@@ -37,6 +47,14 @@ const pageTitles: { [key: string]: string } = {
 
 export function Header() {
   const pathname = usePathname();
+  const auth = useAuth();
+  const { user } = useUser();
+
+  const handleLogout = async () => {
+    if (auth) {
+      await signOut(auth);
+    }
+  };
 
   return (
     <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6">
@@ -78,8 +96,20 @@ export function Header() {
         <h1 className="text-lg md:text-xl font-semibold">{pageTitles[pathname] ?? "ম্যানেজমেন্ট প্যানেল"}</h1>
       </div>
       <div className="flex items-center gap-2 text-sm font-medium">
-        <span>অ্যাডমিন</span>
-        <UserCircle className="h-8 w-8 text-muted-foreground" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="flex items-center gap-2 p-2">
+              <span>{user?.email || 'অ্যাডমিন'}</span>
+              <UserCircle className="h-8 w-8 text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>লগ আউট</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
