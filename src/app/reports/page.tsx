@@ -20,8 +20,15 @@ import { FileText, Printer } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection } from "firebase/firestore";
 import type { Transaction } from "@/lib/data";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { isThisMonth } from "date-fns";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface MonthlyReport {
   month: string;
@@ -35,6 +42,9 @@ export default function ReportsPage() {
   const firestore = useFirestore();
   const transactionsRef = firestore ? collection(firestore, "transactions") : null;
   const { data: transactions } = useCollection<Transaction>(transactionsRef);
+
+  const [selectedMonth, setSelectedMonth] = useState<MonthlyReport | null>(null);
+  const [monthDetails, setMonthDetails] = useState<{income: Transaction[], expense: Transaction[]}>({ income: [], expense: [] });
 
   const report = useMemo(() => {
     if (!transactions) {
@@ -85,7 +95,7 @@ export default function ReportsPage() {
     const reports: MonthlyReport[] = Object.keys(monthlyData)
       .map(monthKey => {
         const { income, expense } = monthlyData[monthKey];
-        const date = new Date(monthKey);
+        const date = new Date(monthKey + '-02'); // Add day to make it a valid date for localeString
         
         return {
           month: date.toLocaleString('bn-BD', { month: 'long', year: 'numeric' }),
@@ -99,6 +109,26 @@ export default function ReportsPage() {
 
     return reports;
   }, [transactions]);
+
+  const handleMonthClick = (report: MonthlyReport) => {
+    if (!transactions) return;
+
+    const [year, month] = report.sortKey.split('-').map(Number);
+
+    const getMonthTransactions = (type: 'income' | 'expense') => 
+      transactions.filter(t => {
+        if (t.type !== type || !t.createdAt) return false;
+        const date = t.createdAt.toDate();
+        return date.getFullYear() === year && date.getMonth() + 1 === month;
+      }).sort((a, b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime());
+
+    setMonthDetails({ 
+      income: getMonthTransactions('income'),
+      expense: getMonthTransactions('expense'),
+    });
+    setSelectedMonth(report);
+  };
+
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -155,7 +185,7 @@ export default function ReportsPage() {
             পূর্ববর্তী মাসের রিপোর্ট
           </CardTitle>
           <CardDescription>
-            প্রতি মাসের আয়-ব্যয়ের বিস্তারিত হিসাব।
+            প্রতি মাসের আয়-ব্যয়ের বিস্তারিত হিসাব। মাসের নামের উপর ক্লিক করে বিস্তারিত দেখুন।
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -178,7 +208,11 @@ export default function ReportsPage() {
               ) : (
                 historicalReports.map((monthlyReport) => (
                   <TableRow key={monthlyReport.month}>
-                    <TableCell className="font-medium">{monthlyReport.month}</TableCell>
+                    <TableCell className="font-medium">
+                      <Button variant="link" className="p-0 h-auto" onClick={() => handleMonthClick(monthlyReport)}>
+                        {monthlyReport.month}
+                      </Button>
+                    </TableCell>
                     <TableCell className="text-right font-medium text-green-600">
                       + ৳ {monthlyReport.income.toLocaleString('bn-BD')}
                     </TableCell>
@@ -195,6 +229,99 @@ export default function ReportsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={!!selectedMonth} onOpenChange={(isOpen) => !isOpen && setSelectedMonth(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>মাসিক রিপোর্ট বিস্তারিত - {selectedMonth?.month}</DialogTitle>
+            <DialogDescription>
+              {selectedMonth?.month} মাসের সকল আয় ও ব্যয়ের তালিকা।
+            </DialogDescription>
+          </DialogHeader>
+          {selectedMonth && (
+            <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-6">
+              <Table>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>মোট আয়</TableCell>
+                    <TableCell className="text-right font-medium text-green-600">
+                      + ৳ {selectedMonth.income.toLocaleString('bn-BD')}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>মোট ব্যয়</TableCell>
+                    <TableCell className="text-right font-medium text-destructive">
+                      - ৳ {selectedMonth.expense.toLocaleString('bn-BD')}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/50 font-bold">
+                    <TableCell>নিট লাভ</TableCell>
+                    <TableCell className="text-right">
+                      = ৳ {selectedMonth.netProfit.toLocaleString('bn-BD')}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+      
+              <div className="space-y-2">
+                <h4 className="font-semibold">আয়ের তালিকা</h4>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>তারিখ</TableHead>
+                      <TableHead>উৎস</TableHead>
+                      <TableHead>বিবরণ</TableHead>
+                      <TableHead className="text-right">পরিমাণ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {monthDetails.income.length === 0 ? (
+                       <TableRow><TableCell colSpan={4} className="text-center h-24">এই মাসে কোনো আয় হয়নি।</TableCell></TableRow>
+                    ) : (
+                      monthDetails.income.map((item) => (
+                        <TableRow key={item.docId}>
+                          <TableCell>{item.date}</TableCell>
+                          <TableCell>{item.source}</TableCell>
+                          <TableCell>{item.description}</TableCell>
+                          <TableCell className="text-right">৳{item.amount.toLocaleString('bn-BD')}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+      
+              <div className="space-y-2">
+                <h4 className="font-semibold">ব্যয়ের তালিকা</h4>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>তারিখ</TableHead>
+                      <TableHead>খাত</TableHead>
+                      <TableHead>মেথড</TableHead>
+                      <TableHead className="text-right">পরিমাণ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {monthDetails.expense.length === 0 ? (
+                       <TableRow><TableCell colSpan={4} className="text-center h-24">এই মাসে কোনো ব্যয় হয়নি।</TableCell></TableRow>
+                    ) : (
+                      monthDetails.expense.map((item) => (
+                        <TableRow key={item.docId}>
+                          <TableCell>{item.date}</TableCell>
+                          <TableCell>{item.source}</TableCell>
+                          <TableCell>{item.method}</TableCell>
+                          <TableCell className="text-right">৳{item.amount.toLocaleString('bn-BD')}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
