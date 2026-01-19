@@ -17,8 +17,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['"PT Sans"', 'sans-serif'],
-        headline: ['"PT Sans"', 'sans-serif'],
+        sans: ['"Noto Sans Bengali"', 'sans-serif'],
+        body: ['"Noto Sans Bengali"', 'sans-serif'],
+        headline: ['"Noto Sans Bengali"', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
