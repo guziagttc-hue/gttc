@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/datepicker";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { students, courses } from "@/lib/data";
+import { UserPlus } from "lucide-react";
+
+export default function StudentsPage() {
+  const [date, setDate] = useState<Date | undefined>(new Date());
+
+  return (
+    <div className="space-y-6 animate-fade-in-up">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5 text-accent" />
+            নতুন ছাত্র ভর্তি
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="student-name">নাম</Label>
+                <Input id="student-name" placeholder="ছাত্রের নাম" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mobile">মোবাইল নম্বর</Label>
+                <Input id="mobile" placeholder="017xxxxxxxx" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="course">কোর্স সিলেক্ট করুন</Label>
+                <Select>
+                  <SelectTrigger id="course">
+                    <SelectValue placeholder="কোর্স সিলেক্ট করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map((course) => (
+                      <SelectItem key={course} value={course}>
+                        {course}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="course-fee">কোর্স ফি</Label>
+                <Input id="course-fee" type="number" placeholder="5000" />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
+                <Input id="paid-amount" type="number" placeholder="2000" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admission-date">ভর্তির তারিখ</Label>
+                <DatePicker date={date} setDate={setDate} />
+              </div>
+            </div>
+            <Button>সেভ করুন</Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>ছাত্র তালিকা</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>আইডি</TableHead>
+                <TableHead>নাম</TableHead>
+                <TableHead>কোর্স</TableHead>
+                <TableHead>মোট ফি</TableHead>
+                <TableHead>পরিশোধ</TableHead>
+                <TableHead>বাকি</TableHead>
+                <TableHead>অবস্থা</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {students.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell>{student.id}</TableCell>
+                  <TableCell className="font-medium">{student.name}</TableCell>
+                  <TableCell>{student.course}</TableCell>
+                  <TableCell>৳{student.totalFee.toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>৳{student.paid.toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>৳{student.due.toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>
+                    <Badge variant={student.status === 'Paid' ? 'default' : 'destructive'} className={student.status === 'Paid' ? 'bg-green-500' : ''}>
+                      {student.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
