@@ -23,6 +23,14 @@ import type { Transaction } from "@/lib/data";
 import { useMemo } from "react";
 import { isThisMonth } from "date-fns";
 
+interface MonthlyReport {
+  month: string;
+  income: number;
+  expense: number;
+  netProfit: number;
+  sortKey: string;
+}
+
 export default function ReportsPage() {
   const firestore = useFirestore();
   const transactionsRef = firestore ? collection(firestore, "transactions") : null;
@@ -50,13 +58,55 @@ export default function ReportsPage() {
     return { monthlyIncome, monthlyExpense, netProfit };
   }, [transactions]);
 
+  const historicalReports = useMemo((): MonthlyReport[] => {
+    if (!transactions) {
+      return [];
+    }
+
+    const monthlyData: { [key: string]: { income: number; expense: number } } = {};
+
+    transactions.forEach(t => {
+      if (t.createdAt) {
+        const date = t.createdAt.toDate();
+        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { income: 0, expense: 0 };
+        }
+
+        if (t.type === 'income') {
+          monthlyData[monthKey].income += t.amount;
+        } else {
+          monthlyData[monthKey].expense += t.amount;
+        }
+      }
+    });
+    
+    const reports: MonthlyReport[] = Object.keys(monthlyData)
+      .map(monthKey => {
+        const { income, expense } = monthlyData[monthKey];
+        const date = new Date(monthKey);
+        
+        return {
+          month: date.toLocaleString('bn-BD', { month: 'long', year: 'numeric' }),
+          income,
+          expense,
+          netProfit: income - expense,
+          sortKey: monthKey
+        };
+      })
+      .sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+
+    return reports;
+  }, [transactions]);
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-accent" />
-            মাসিক রিপোর্ট
+            মাসিক রিপোর্ট (চলতি মাস)
           </CardTitle>
           <CardDescription>
             চলতি মাসের আয়-ব্যয়ের সারসংক্ষেপ।
@@ -95,6 +145,54 @@ export default function ReportsPage() {
               প্রিন্ট রিপোর্ট
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-accent" />
+            পূর্ববর্তী মাসের রিপোর্ট
+          </CardTitle>
+          <CardDescription>
+            প্রতি মাসের আয়-ব্যয়ের বিস্তারিত হিসাব।
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>মাস</TableHead>
+                <TableHead className="text-right">মোট আয়</TableHead>
+                <TableHead className="text-right">মোট ব্যয়</TableHead>
+                <TableHead className="text-right">নিট লাভ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {historicalReports.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center">
+                    কোনো রিপোর্ট পাওয়া যায়নি।
+                  </TableCell>
+                </TableRow>
+              ) : (
+                historicalReports.map((monthlyReport) => (
+                  <TableRow key={monthlyReport.month}>
+                    <TableCell className="font-medium">{monthlyReport.month}</TableCell>
+                    <TableCell className="text-right font-medium text-green-600">
+                      + ৳ {monthlyReport.income.toLocaleString('bn-BD')}
+                    </TableCell>
+                    <TableCell className="text-right font-medium text-destructive">
+                      - ৳ {monthlyReport.expense.toLocaleString('bn-BD')}
+                    </TableCell>
+                    <TableCell className="text-right font-bold">
+                      = ৳ {monthlyReport.netProfit.toLocaleString('bn-BD')}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
