@@ -1,7 +1,71 @@
+"use client";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bell } from "lucide-react";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, query } from "firebase/firestore";
+import type { Student, Transaction } from "@/lib/data";
+import { useMemo } from "react";
+import { isToday, isYesterday, isThisMonth, startOfToday } from "date-fns";
 
 export default function Home() {
+  const firestore = useFirestore();
+  const studentsRef = firestore ? collection(firestore, "students") : null;
+  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
+  
+  const { data: students } = useCollection<Student>(studentsRef);
+  const { data: transactions } = useCollection<Transaction>(transactionsRef);
+
+  const stats = useMemo(() => {
+    if (!transactions || !students) {
+      return {
+        todaysIncome: 0,
+        yesterdaysIncome: 0,
+        todaysExpense: 0,
+        activeStudents: 0,
+        newStudentsToday: 0,
+        monthlyNetProfit: 0,
+      };
+    }
+
+    const today = startOfToday();
+
+    const todaysIncome = transactions
+      .filter(t => t.type === 'income' && t.createdAt && isToday(t.createdAt.toDate()))
+      .reduce((sum, t) => sum + t.amount, 0);
+      
+    const yesterdaysIncome = transactions
+      .filter(t => t.type === 'income' && t.createdAt && isYesterday(t.createdAt.toDate()))
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const todaysExpense = transactions
+      .filter(t => t.type === 'expense' && t.createdAt && isToday(t.createdAt.toDate()))
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const activeStudents = students.length;
+
+    const newStudentsToday = students.filter(s => s.createdAt && isToday(s.createdAt.toDate())).length;
+
+    const monthlyIncome = transactions
+      .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .reduce((sum, t) => sum + t.amount, 0);
+      
+    const monthlyExpense = transactions
+      .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .reduce((sum, t) => sum + t.amount, 0);
+
+    const monthlyNetProfit = monthlyIncome - monthlyExpense;
+
+    return {
+      todaysIncome,
+      yesterdaysIncome,
+      todaysExpense,
+      activeStudents,
+      newStudentsToday,
+      monthlyNetProfit,
+    };
+  }, [transactions, students]);
+
   return (
     <div className="animate-fade-in-up">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
@@ -10,8 +74,8 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">আজকের মোট আয়</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳ ০</div>
-            <p className="text-xs text-muted-foreground">গতকাল: ৳ ০</p>
+            <div className="text-2xl font-bold">৳ {stats.todaysIncome.toLocaleString('bn-BD')}</div>
+            <p className="text-xs text-muted-foreground">গতকাল: ৳ {stats.yesterdaysIncome.toLocaleString('bn-BD')}</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-destructive">
@@ -19,7 +83,7 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">আজকের মোট ব্যয়</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳ ০</div>
+            <div className="text-2xl font-bold">৳ {stats.todaysExpense.toLocaleString('bn-BD')}</div>
             <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
@@ -28,8 +92,8 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">এক্টিভ ছাত্রছাত্রী</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">০ জন</div>
-            <p className="text-xs text-muted-foreground">নতুন ভর্তি: ০ জন</p>
+            <div className="text-2xl font-bold">{stats.activeStudents.toLocaleString('bn-BD')} জন</div>
+            <p className="text-xs text-muted-foreground">নতুন ভর্তি: {stats.newStudentsToday.toLocaleString('bn-BD')} জন</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-primary">
@@ -37,7 +101,7 @@ export default function Home() {
             <CardTitle className="text-sm font-medium text-muted-foreground">নেট প্রফিট (মাসিক)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">৳ ০</div>
+            <div className="text-2xl font-bold text-green-600">৳ {stats.monthlyNetProfit.toLocaleString('bn-BD')}</div>
             <p className="text-xs text-muted-foreground">চলতি মাস</p>
           </CardContent>
         </Card>

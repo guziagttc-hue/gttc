@@ -1,7 +1,25 @@
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, Landmark, Smartphone } from "lucide-react";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
+import type { Transaction } from "@/lib/data";
+import { useMemo } from "react";
 
 export default function AccountsPage() {
+  const firestore = useFirestore();
+  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
+  const { data: transactions } = useCollection<Transaction>(transactionsRef);
+
+  const balances = useMemo(() => {
+    const cash = transactions?.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
+    const bank = transactions?.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
+    const mobile = transactions?.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
+    return { cash, bank, mobile };
+  }, [transactions]);
+
+
   return (
     <div className="animate-fade-in-up">
       <Card>
@@ -19,7 +37,7 @@ export default function AccountsPage() {
                 <Wallet className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ০</div>
+                <div className="text-2xl font-bold">৳ {balances.cash.toLocaleString('bn-BD')}</div>
               </CardContent>
             </Card>
             <Card>
@@ -28,7 +46,7 @@ export default function AccountsPage() {
                 <Landmark className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ০</div>
+                <div className="text-2xl font-bold">৳ {balances.bank.toLocaleString('bn-BD')}</div>
               </CardContent>
             </Card>
             <Card>
@@ -37,7 +55,7 @@ export default function AccountsPage() {
                 <Smartphone className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">৳ ০</div>
+                <div className="text-2xl font-bold">৳ {balances.mobile.toLocaleString('bn-BD')}</div>
               </CardContent>
             </Card>
           </div>

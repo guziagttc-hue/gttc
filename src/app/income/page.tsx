@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,10 +20,46 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { incomeSources, paymentMethods, incomeData } from "@/lib/data";
+import { incomeSources, paymentMethods, type Transaction } from "@/lib/data";
 import { PlusCircle } from "lucide-react";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
+import { format } from "date-fns";
 
 export default function IncomePage() {
+  const firestore = useFirestore();
+  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
+  const incomeQuery = transactionsRef ? query(transactionsRef, where("type", "==", "income"), orderBy("createdAt", "desc")) : null;
+  const { data: incomeData, loading } = useCollection<Transaction>(incomeQuery);
+
+  const [source, setSource] = useState('');
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'>();
+  const [description, setDescription] = useState('');
+
+  const handleAddIncome = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!source || !amount || !method || !transactionsRef) {
+      alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
+      return;
+    }
+
+    await addDoc(transactionsRef, {
+      type: 'income',
+      source: source,
+      amount: Number(amount),
+      method: method,
+      description: description,
+      date: format(new Date(), "dd-MM-yyyy"),
+      createdAt: serverTimestamp(),
+    });
+
+    setSource('');
+    setAmount('');
+    setMethod(undefined);
+    setDescription('');
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Card>
@@ -33,11 +70,11 @@ export default function IncomePage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="space-y-4">
+          <form onSubmit={handleAddIncome} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="income-source">আয়ের উৎস</Label>
-                <Select>
+                <Select value={source} onValueChange={setSource}>
                   <SelectTrigger id="income-source">
                     <SelectValue placeholder="উৎস সিলেক্ট করুন" />
                   </SelectTrigger>
@@ -52,13 +89,13 @@ export default function IncomePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">টাকার পরিমাণ</Label>
-                <Input id="amount" type="number" placeholder="৳" />
+                <Input id="amount" type="number" placeholder="৳" value={amount} onChange={e => setAmount(e.target.value)} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="payment-method">পেমেন্ট মেথড</Label>
-                <Select>
+                <Select value={method} onValueChange={setMethod}>
                   <SelectTrigger id="payment-method">
                     <SelectValue placeholder="মেথড সিলেক্ট করুন" />
                   </SelectTrigger>
@@ -73,10 +110,10 @@ export default function IncomePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">বিবরণ (ঐচ্ছিক)</Label>
-                <Input id="description" placeholder="নোট" />
+                <Input id="description" placeholder="নোট" value={description} onChange={e => setDescription(e.target.value)} />
               </div>
             </div>
-            <Button variant="default" className="bg-green-600 hover:bg-green-700">টাকা জমা করুন</Button>
+            <Button type="submit" variant="default" className="bg-green-600 hover:bg-green-700">টাকা জমা করুন</Button>
           </form>
         </CardContent>
       </Card>
@@ -96,8 +133,9 @@ export default function IncomePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {incomeData.map((income, index) => (
-                <TableRow key={index}>
+              {loading && <TableRow><TableCell colSpan={4}>লোড হচ্ছে...</TableCell></TableRow>}
+              {incomeData?.map((income) => (
+                <TableRow key={income.docId}>
                   <TableCell>{income.date}</TableCell>
                   <TableCell>{income.source}</TableCell>
                   <TableCell>{income.description}</TableCell>

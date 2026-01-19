@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { students as initialStudents, courses, type Student } from "@/lib/data";
+import { courses, type Student } from "@/lib/data";
 import { UserPlus, Search } from "lucide-react";
 import {
   Dialog,
@@ -33,9 +33,15 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, addDoc, updateDoc, doc, serverTimestamp, query, orderBy } from "firebase/firestore";
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const firestore = useFirestore();
+  const studentsRef = firestore ? collection(firestore, "students") : null;
+  const studentsQuery = studentsRef ? query(studentsRef, orderBy('createdAt', 'desc')) : null;
+  const { data: students, loading } = useCollection<Student>(studentsQuery);
+
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,27 +56,29 @@ export default function StudentsPage() {
   // State for new payment
   const [newPaymentAmount, setNewPaymentAmount] = useState('');
 
-  const filteredStudents = students.filter(
+  const filteredStudents = students?.filter(
     (student) =>
       student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.mobile.includes(searchQuery)
   );
 
-  const handleAddStudent = (e: React.FormEvent) => {
+  const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const totalFee = Number(newStudentCourseFee) || 0;
     const paid = Number(newStudentPaidAmount) || 0;
     const due = totalFee - paid;
 
-    if (!newStudentName || !newStudentMobile || !newStudentCourse || !totalFee) {
+    if (!newStudentName || !newStudentMobile || !newStudentCourse || !totalFee || !studentsRef) {
         alert("অনুগ্রহ করে ছাত্রের নাম, মোবাইল, কোর্স এবং কোর্স ফি পূরণ করুন।");
         return;
     }
+    
+    const admissionDate = date || new Date();
 
-    const newStudentData: Student = {
-        id: `ST-${101 + students.length}`,
+    const newStudentData = {
+        id: `ST-${Date.now().toString().slice(-6)}`,
         name: newStudentName,
         mobile: newStudentMobile,
         course: newStudentCourse,
@@ -78,10 +86,11 @@ export default function StudentsPage() {
         paid: paid,
         due: due,
         status: due <= 0 ? 'Paid' : 'Due',
-        payments: paid > 0 ? [{ date: format(date || new Date(), "dd-MM-yyyy"), amount: paid }] : [],
+        payments: paid > 0 ? [{ date: format(admissionDate, "dd-MM-yyyy"), amount: paid }] : [],
+        createdAt: serverTimestamp(),
     };
 
-    setStudents([newStudentData, ...students]);
+    await addDoc(studentsRef, newStudentData);
 
     // Reset form fields
     setNewStudentName('');
@@ -92,36 +101,33 @@ export default function StudentsPage() {
     setDate(new Date());
   };
 
-  const handleTakePayment = () => {
-    if (!selectedStudent || !newPaymentAmount) return;
+  const handleTakePayment = async () => {
+    if (!selectedStudent || !newPaymentAmount || !selectedStudent.docId || !firestore) return;
 
     const paymentAmount = Number(newPaymentAmount);
     if (isNaN(paymentAmount) || paymentAmount <= 0) {
         alert("অনুগ্রহ করে সঠিক পরিমাণ লিখুন।");
         return;
     }
+    
+    const studentDocRef = doc(firestore, "students", selectedStudent.docId);
 
-    const updatedStudents = students.map(student => {
-        if (student.id === selectedStudent.id) {
-            const newPaid = student.paid + paymentAmount;
-            const newDue = student.totalFee - newPaid;
-            const updatedStudent: Student = {
-                ...student,
-                paid: newPaid,
-                due: newDue,
-                status: newDue <= 0 ? 'Paid' : 'Due',
-                payments: [
-                    ...student.payments,
-                    { date: format(new Date(), "dd-MM-yyyy"), amount: paymentAmount }
-                ]
-            };
-            setSelectedStudent(updatedStudent); // Update the view in the dialog
-            return updatedStudent;
-        }
-        return student;
-    });
+    const newPaid = selectedStudent.paid + paymentAmount;
+    const newDue = selectedStudent.totalFee - newPaid;
+    const updatedStudent: Partial<Student> = {
+        paid: newPaid,
+        due: newDue,
+        status: newDue <= 0 ? 'Paid' : 'Due',
+        payments: [
+            ...selectedStudent.payments,
+            { date: format(new Date(), "dd-MM-yyyy"), amount: paymentAmount }
+        ]
+    };
+    
+    await updateDoc(studentDocRef, updatedStudent);
 
-    setStudents(updatedStudents);
+    // Update the view in the dialog
+    setSelectedStudent({ ...selectedStudent, ...updatedStudent } as Student);
     setNewPaymentAmount('');
   };
 
@@ -210,8 +216,9 @@ export default function StudentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredStudents.map((student) => (
-                <TableRow key={student.id}>
+              {loading && <TableRow><TableCell colSpan={8}>লোড হচ্ছে...</TableCell></TableRow>}
+              {filteredStudents?.map((student) => (
+                <TableRow key={student.docId}>
                   <TableCell>
                      <Button variant="link" className="p-0 h-auto" onClick={() => setSelectedStudent(student)}>
                         {student.id}

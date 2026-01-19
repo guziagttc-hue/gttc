@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,10 +20,44 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { expenseCategories, expenseData } from "@/lib/data";
+import { expenseCategories, paymentMethods, type Transaction } from "@/lib/data";
 import { MinusCircle } from "lucide-react";
+import { useFirestore, useCollection } from "@/firebase";
+import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
+import { format } from "date-fns";
 
 export default function ExpensePage() {
+  const firestore = useFirestore();
+  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
+  const expenseQuery = transactionsRef ? query(transactionsRef, where("type", "==", "expense"), orderBy("createdAt", "desc")) : null;
+  const { data: expenseData, loading } = useCollection<Transaction>(expenseQuery);
+
+  const [category, setCategory] = useState('');
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'>();
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!category || !amount || !method || !transactionsRef) {
+      alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
+      return;
+    }
+
+    await addDoc(transactionsRef, {
+      type: 'expense',
+      source: category, // Using 'source' field for category
+      amount: Number(amount),
+      method: method,
+      description: '', // Optional field
+      date: format(new Date(), "dd-MM-yyyy"),
+      createdAt: serverTimestamp(),
+    });
+
+    setCategory('');
+    setAmount('');
+    setMethod(undefined);
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <Card>
@@ -33,11 +68,11 @@ export default function ExpensePage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <form onSubmit={handleAddExpense} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="expense-category">খরচের খাত</Label>
-                <Select>
+                <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger id="expense-category">
                     <SelectValue placeholder="খাত সিলেক্ট করুন" />
                   </SelectTrigger>
@@ -52,10 +87,25 @@ export default function ExpensePage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">টাকার পরিমাণ</Label>
-                <Input id="amount" type="number" placeholder="৳" />
+                <Input id="amount" type="number" placeholder="৳" value={amount} onChange={e => setAmount(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="payment-method">পেমেন্ট মেথড</Label>
+                <Select value={method} onValueChange={setMethod}>
+                  <SelectTrigger id="payment-method">
+                    <SelectValue placeholder="মেথড সিলেক্ট করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {paymentMethods.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-            <Button variant="destructive">খরচ সেভ করুন</Button>
+            <Button type="submit" variant="destructive">খরচ সেভ করুন</Button>
           </form>
         </CardContent>
       </Card>
@@ -75,8 +125,9 @@ export default function ExpensePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {expenseData.map((expense, index) => (
-                <TableRow key={index}>
+              {loading && <TableRow><TableCell colSpan={4}>লোড হচ্ছে...</TableCell></TableRow>}
+              {expenseData?.map((expense) => (
+                <TableRow key={expense.docId}>
                   <TableCell>{expense.date}</TableCell>
                   <TableCell>{expense.source}</TableCell>
                   <TableCell>{expense.method}</TableCell>
