@@ -6,7 +6,7 @@ import { Header } from '@/components/layout/header';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'ট্রেনিং সেন্টার প্রো (Training Center Pro)',
+  title: 'গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার',
   description: 'ট্রেনিং সেন্টার ম্যানেজমেন্ট সিস্টেম',
 };
 

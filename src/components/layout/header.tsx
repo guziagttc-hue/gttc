@@ -52,7 +52,7 @@ export function Header() {
             <div className="flex h-16 items-center border-b border-sidebar-border bg-secondary px-6">
               <Link href="/" className="flex items-center gap-2 font-semibold">
                 <Laptop className="h-6 w-6 text-accent" />
-                <span>ট্রেনিং সেন্টার প্রো</span>
+                <span>গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার</span>
               </Link>
             </div>
             <nav className="flex-1 overflow-y-auto py-2">
