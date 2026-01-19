@@ -22,11 +22,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { students, courses } from "@/lib/data";
+import { students, courses, type Student } from "@/lib/data";
 import { UserPlus } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function StudentsPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -100,6 +107,7 @@ export default function StudentsPage() {
                 <TableHead>পরিশোধ</TableHead>
                 <TableHead>বাকি</TableHead>
                 <TableHead>অবস্থা</TableHead>
+                <TableHead>কার্যক্রম</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -116,12 +124,47 @@ export default function StudentsPage() {
                       {student.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
                     </Badge>
                   </TableCell>
+                  <TableCell>
+                    <Button variant="outline" size="sm" onClick={() => setSelectedStudent(student)}>
+                      পেমেন্ট দেখুন
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+      
+      <Dialog open={!!selectedStudent} onOpenChange={(isOpen) => !isOpen && setSelectedStudent(null)}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>{selectedStudent?.name}-এর পেমেন্টের ইতিহাস</DialogTitle>
+          </DialogHeader>
+          {selectedStudent && selectedStudent.payments.length > 0 ? (
+            <div className="grid gap-4 py-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>তারিখ</TableHead>
+                    <TableHead className="text-right">পরিমাণ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {selectedStudent.payments.map((payment, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{payment.date}</TableCell>
+                      <TableCell className="text-right">৳{payment.amount.toLocaleString('bn-BD')}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <p className="py-4">কোনো পেমেন্টের রেকর্ড নেই।</p>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

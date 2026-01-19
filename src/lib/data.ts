@@ -1,3 +1,8 @@
+export type Payment = {
+  date: string;
+  amount: number;
+};
+
 export type Student = {
   id: string;
   name: string;
@@ -6,13 +11,24 @@ export type Student = {
   paid: number;
   due: number;
   status: 'Paid' | 'Due';
+  payments: Payment[];
 };
 
 export const students: Student[] = [
-  { id: "ST-101", name: "রহিম উদ্দিন", course: "Office App", totalFee: 3000, paid: 3000, due: 0, status: 'Paid' },
-  { id: "ST-102", name: "করিম মিয়া", course: "Web Design", totalFee: 10000, paid: 5000, due: 5000, status: 'Due' },
-  { id: "ST-103", name: "সেলিনা আক্তার", course: "Graphics Design", totalFee: 8000, paid: 8000, due: 0, status: 'Paid' },
-  { id: "ST-104", name: "জামাল হোসেন", course: "Digital Marketing", totalFee: 12000, paid: 6000, due: 6000, status: 'Due' },
+  { id: "ST-101", name: "রহিম উদ্দিন", course: "Office App", totalFee: 3000, paid: 3000, due: 0, status: 'Paid', payments: [
+    { date: '10-11-2025', amount: 3000 }
+  ] },
+  { id: "ST-102", name: "করিম মিয়া", course: "Web Design", totalFee: 10000, paid: 5000, due: 5000, status: 'Due', payments: [
+    { date: '15-11-2025', amount: 2500 },
+    { date: '05-12-2025', amount: 2500 },
+  ] },
+  { id: "ST-103", name: "সেলিনা আক্তার", course: "Graphics Design", totalFee: 8000, paid: 8000, due: 0, status: 'Paid', payments: [
+    { date: '20-11-2025', amount: 4000 },
+    { date: '10-12-2025', amount: 4000 },
+  ] },
+  { id: "ST-104", name: "জামাল হোসেন", course: "Digital Marketing", totalFee: 12000, paid: 6000, due: 6000, status: 'Due', payments: [
+    { date: '25-11-2025', amount: 6000 }
+  ] },
 ];
 
 export type Transaction = {
