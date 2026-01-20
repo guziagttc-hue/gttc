@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Laptop } from 'lucide-react';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('guziagttc@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const auth = useAuth();
