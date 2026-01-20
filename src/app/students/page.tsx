@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { courses, type Student, paymentMethods } from "@/lib/data";
+import { courses, type Student, paymentMethods, enrollmentStatuses } from "@/lib/data";
 import { UserPlus, Search } from "lucide-react";
 import {
   Dialog,
@@ -112,7 +112,7 @@ export default function StudentsPage() {
     const admissionDate = date || new Date();
     const studentsRef = collection(firestore, "students");
 
-    const newStudentData = {
+    const newStudentData: Omit<Student, 'docId' | 'createdAt'> = {
         id: `ST-${Date.now().toString().slice(-6)}`,
         name: newStudentName,
         fatherName: newStudentFatherName,
@@ -125,11 +125,14 @@ export default function StudentsPage() {
         paid: paid,
         due: due,
         status: due <= 0 ? 'Paid' : 'Due',
+        enrollmentStatus: 'চলমান',
         payments: paid > 0 ? [{ date: format(admissionDate, "dd-MM-yyyy"), amount: paid }] : [],
-        createdAt: serverTimestamp(),
     };
 
-    await addDoc(studentsRef, newStudentData);
+    await addDoc(collection(firestore, 'students'), {
+        ...newStudentData,
+        createdAt: serverTimestamp(),
+    });
 
     // Add transaction if payment was made
     if (paid > 0 && newStudentPaymentMethod) {
@@ -206,6 +209,17 @@ export default function StudentsPage() {
     setNewPaymentAmount('');
     setNewPaymentMethod(undefined);
   };
+  
+  const handleEnrollmentStatusChange = async (newStatus: Student['enrollmentStatus']) => {
+    if (!selectedStudent || !selectedStudent.docId || !firestore) return;
+
+    const studentDocRef = doc(firestore, "students", selectedStudent.docId);
+    
+    await updateDoc(studentDocRef, { enrollmentStatus: newStatus });
+
+    setSelectedStudent(prev => prev ? { ...prev, enrollmentStatus: newStatus } : null);
+};
+
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -325,12 +339,13 @@ export default function StudentsPage() {
                 <TableHead>মোট ফি</TableHead>
                 <TableHead>পরিশোধ</TableHead>
                 <TableHead>বাকি</TableHead>
-                <TableHead>অবস্থা</TableHead>
+                <TableHead>ফি-এর অবস্থা</TableHead>
+                <TableHead>ভর্তির অবস্থা</TableHead>
                 <TableHead>কার্যক্রম</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && <TableRow><TableCell colSpan={8}>লোড হচ্ছে...</TableCell></TableRow>}
+              {loading && <TableRow><TableCell colSpan={9}>লোড হচ্ছে...</TableCell></TableRow>}
               {filteredStudents?.map((student) => (
                 <TableRow key={student.docId}>
                   <TableCell>
@@ -346,6 +361,21 @@ export default function StudentsPage() {
                   <TableCell>
                     <Badge variant={student.status === 'Paid' ? 'default' : 'destructive'} className={student.status === 'Paid' ? 'bg-green-500' : ''}>
                       {student.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                        variant={
+                            student.enrollmentStatus === 'ড্রপ আউট' ? 'destructive' :
+                            student.enrollmentStatus === 'সম্পন্ন' ? 'default' :
+                            'secondary'
+                        }
+                        className={
+                            student.enrollmentStatus === 'সম্পন্ন' ? 'bg-green-500' : 
+                            (student.enrollmentStatus === 'চলমান' || !student.enrollmentStatus) ? 'bg-accent' : ''
+                        }
+                    >
+                        {student.enrollmentStatus || 'চলমান'}
                     </Badge>
                   </TableCell>
                   <TableCell>
@@ -384,11 +414,47 @@ export default function StudentsPage() {
                   <div><strong>মোট ফি:</strong> ৳{selectedStudent.totalFee.toLocaleString('bn-BD')}</div>
                   <div><strong>পরিশোধিত:</strong> <span className="text-green-600 font-medium">৳{selectedStudent.paid.toLocaleString('bn-BD')}</span></div>
                   <div><strong>বাকি:</strong> <span className="text-destructive font-medium">৳{selectedStudent.due.toLocaleString('bn-BD')}</span></div>
-                  <div className="flex items-center"><strong>অবস্থা:</strong> 
+                  <div className="flex items-center"><strong>ফি-এর অবস্থা:</strong> 
                     <Badge variant={selectedStudent.status === 'Paid' ? 'default' : 'destructive'} className={`ml-2 ${selectedStudent.status === 'Paid' ? 'bg-green-500' : ''}`}>
                       {selectedStudent.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
                     </Badge>
                   </div>
+                  <div className="flex items-center"><strong>ভর্তির অবস্থা:</strong> 
+                    <Badge 
+                        variant={
+                            (selectedStudent.enrollmentStatus || 'চলমান') === 'ড্রপ আউট' ? 'destructive' :
+                            (selectedStudent.enrollmentStatus || 'চলমান') === 'সম্পন্ন' ? 'default' :
+                            'secondary'
+                        }
+                        className={`ml-2 ${
+                            (selectedStudent.enrollmentStatus || 'চলমান') === 'সম্পন্ন' ? 'bg-green-500' : 
+                            (selectedStudent.enrollmentStatus || 'চলমান') === 'চলমান' ? 'bg-accent' : ''
+                        }`}
+                    >
+                        {selectedStudent.enrollmentStatus || 'চলমান'}
+                    </Badge>
+                  </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h4 className="font-semibold mb-2">ভর্তির অবস্থা পরিবর্তন করুন</h4>
+                <Select 
+                    value={selectedStudent.enrollmentStatus || 'চলমান'}
+                    onValueChange={handleEnrollmentStatusChange}
+                >
+                    <SelectTrigger className="w-full md:w-1/2">
+                        <SelectValue placeholder="অবস্থা সিলেক্ট করুন" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {enrollmentStatuses.map((status) => (
+                            <SelectItem key={status} value={status}>
+                                {status}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
 
               <Separator />

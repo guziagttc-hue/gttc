@@ -19,6 +19,7 @@ export type Student = {
   paid: number;
   due: number;
   status: 'Paid' | 'Due';
+  enrollmentStatus: 'চলমান' | 'সম্পন্ন' | 'ড্রপ আউট';
   payments: Payment[];
   createdAt: Timestamp;
 };
@@ -62,6 +63,8 @@ export const courses = [
 export const incomeSources = ["ভর্তি ফি", "মাসিক ফি", "সার্টিফিকেট ফি", "অন্যান্য"];
 export const expenseCategories = ["অফিস ভাড়া", "শিক্ষক/স্টাফ বেতন", "বিদ্যুৎ বিল", "ইন্টারনেট বিল", "প্রিন্টিং ও ফটোকপি", "নাস্তা ও আপ্যায়ন", "মার্কেটিং"];
 export const paymentMethods: Array<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'> = ["ক্যাশ", "বিকাশ/নগদ", "ব্যাংক"];
+export const enrollmentStatuses: Array<Student['enrollmentStatus']> = ['চলমান', 'সম্পন্ন', 'ড্রপ আউট'];
+
 
 export const monthlyReportText = ``;
 
