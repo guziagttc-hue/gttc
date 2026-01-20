@@ -42,7 +42,7 @@ export default function Home() {
       .filter(t => t.type === 'expense' && t.createdAt && isToday(t.createdAt.toDate()))
       .reduce((sum, t) => sum + t.amount, 0);
 
-    const activeStudents = students.length;
+    const activeStudents = students.filter(s => (s.enrollmentStatus || 'চলমান') === 'চলমান').length;
 
     const newStudentsToday = students.filter(s => s.createdAt && isToday(s.createdAt.toDate())).length;
 
