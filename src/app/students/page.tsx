@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { courses, type Student } from "@/lib/data";
+import { courses, type Student, paymentMethods } from "@/lib/data";
 import { UserPlus, Search } from "lucide-react";
 import {
   Dialog,
@@ -66,9 +66,11 @@ export default function StudentsPage() {
   const [newStudentCourse, setNewStudentCourse] = useState('');
   const [newStudentCourseFee, setNewStudentCourseFee] = useState('');
   const [newStudentPaidAmount, setNewStudentPaidAmount] = useState('');
+  const [newStudentPaymentMethod, setNewStudentPaymentMethod] = useState<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'>();
   
   // State for new payment
   const [newPaymentAmount, setNewPaymentAmount] = useState('');
+  const [newPaymentMethod, setNewPaymentMethod] = useState<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'>();
 
   const filteredStudents = students?.filter(
     (student) =>
@@ -79,6 +81,7 @@ export default function StudentsPage() {
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firestore) return;
 
     const totalFee = Number(toEnglish(newStudentCourseFee)) || 0;
     const paid = Number(toEnglish(newStudentPaidAmount)) || 0;
@@ -96,12 +99,18 @@ export default function StudentsPage() {
 
     const due = totalFee - paid;
 
-    if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !newStudentEducation || !newStudentAddress || !studentsRef) {
+    if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !newStudentEducation || !newStudentAddress) {
         alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
         return;
     }
     
+    if (paid > 0 && !newStudentPaymentMethod) {
+        alert("অনুগ্রহ করে পেমেন্ট মেথড সিলেক্ট করুন।");
+        return;
+    }
+    
     const admissionDate = date || new Date();
+    const studentsRef = collection(firestore, "students");
 
     const newStudentData = {
         id: `ST-${Date.now().toString().slice(-6)}`,
@@ -122,6 +131,20 @@ export default function StudentsPage() {
 
     await addDoc(studentsRef, newStudentData);
 
+    // Add transaction if payment was made
+    if (paid > 0 && newStudentPaymentMethod) {
+        const transactionsRef = collection(firestore, "transactions");
+        await addDoc(transactionsRef, {
+            type: 'income',
+            source: 'ভর্তি ফি',
+            amount: paid,
+            method: newStudentPaymentMethod,
+            description: `${newStudentName} - ${newStudentCourse}`,
+            date: format(admissionDate, "dd-MM-yyyy"),
+            createdAt: serverTimestamp(),
+        });
+    }
+
     // Reset form fields
     setNewStudentName('');
     setNewStudentFatherName('');
@@ -132,6 +155,7 @@ export default function StudentsPage() {
     setNewStudentCourse('');
     setNewStudentCourseFee('');
     setNewStudentPaidAmount('');
+    setNewStudentPaymentMethod(undefined);
     setDate(new Date());
   };
 
@@ -144,6 +168,11 @@ export default function StudentsPage() {
         return;
     }
     
+    if (!newPaymentMethod) {
+        alert("অনুগ্রহ করে পেমেন্ট মেথড সিলেক্ট করুন।");
+        return;
+    }
+
     const studentDocRef = doc(firestore, "students", selectedStudent.docId);
 
     const newPaid = selectedStudent.paid + paymentAmount;
@@ -160,9 +189,22 @@ export default function StudentsPage() {
     
     await updateDoc(studentDocRef, updatedStudent);
 
+    // Add transaction for this payment
+    const transactionsRef = collection(firestore, "transactions");
+    await addDoc(transactionsRef, {
+        type: 'income',
+        source: 'মাসিক ফি',
+        amount: paymentAmount,
+        method: newPaymentMethod,
+        description: `${selectedStudent.name} - ${selectedStudent.course}`,
+        date: format(new Date(), "dd-MM-yyyy"),
+        createdAt: serverTimestamp(),
+    });
+
     // Update the view in the dialog
     setSelectedStudent({ ...selectedStudent, ...updatedStudent } as Student);
     setNewPaymentAmount('');
+    setNewPaymentMethod(undefined);
   };
 
   return (
@@ -229,7 +271,7 @@ export default function StudentsPage() {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="course-fee">কোর্স ফি</Label>
                 <Input id="course-fee" type="text" inputMode="numeric" placeholder="5000" value={newStudentCourseFee} onChange={e => setNewStudentCourseFee(e.target.value)} required />
@@ -237,6 +279,21 @@ export default function StudentsPage() {
               <div className="space-y-2">
                 <Label htmlFor="paid-amount">পরিশোধ (টাকা)</Label>
                 <Input id="paid-amount" type="text" inputMode="numeric" placeholder="2000" value={newStudentPaidAmount} onChange={e => setNewStudentPaidAmount(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="new-student-payment-method">পেমেন্ট মেথড</Label>
+                <Select value={newStudentPaymentMethod} onValueChange={setNewStudentPaymentMethod}>
+                  <SelectTrigger id="new-student-payment-method">
+                    <SelectValue placeholder="মেথড সিলেক্ট করুন" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {paymentMethods.map((method) => (
+                      <SelectItem key={method} value={method}>
+                        {method}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -338,9 +395,29 @@ export default function StudentsPage() {
 
               <div>
                 <h4 className="font-semibold mb-2">নতুন পেমেন্ট যোগ করুন</h4>
-                <div className="flex items-center gap-2">
-                    <Input type="text" inputMode="numeric" placeholder="টাকার পরিমাণ" className="flex-1" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
-                    <Button onClick={handleTakePayment}>পেমেন্ট নিন</Button>
+                 <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="new-payment-amount">টাকার পরিমাণ</Label>
+                            <Input id="new-payment-amount" type="text" inputMode="numeric" placeholder="টাকার পরিমাণ" value={newPaymentAmount} onChange={e => setNewPaymentAmount(e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="new-payment-method">পেমেন্ট মেথড</Label>
+                            <Select value={newPaymentMethod} onValueChange={setNewPaymentMethod}>
+                              <SelectTrigger id="new-payment-method">
+                                <SelectValue placeholder="মেথড সিলেক্ট করুন" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {paymentMethods.map((method) => (
+                                  <SelectItem key={method} value={method}>
+                                    {method}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    <Button onClick={handleTakePayment}>পেমেন্ট সেভ করুন</Button>
                 </div>
               </div>
               
