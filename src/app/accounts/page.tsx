@@ -1,11 +1,18 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wallet, Landmark, Smartphone } from "lucide-react";
+import { Wallet, Landmark, Smartphone, type LucideIcon } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection } from "firebase/firestore";
 import type { Transaction } from "@/lib/data";
+import { paymentMethods } from "@/lib/data";
 import { useMemo } from "react";
+
+const methodInfo: { [key: string]: { title: string, Icon: LucideIcon } } = {
+  'ক্যাশ': { title: 'হাতে ক্যাশ আছে', Icon: Wallet },
+  'ব্যাংক': { title: 'ব্যাংক ব্যালেন্স', Icon: Landmark },
+  'বিকাশ/নগদ': { title: 'বিকাশ/নগদ', Icon: Smartphone },
+};
 
 export default function AccountsPage() {
   const firestore = useFirestore();
@@ -13,16 +20,40 @@ export default function AccountsPage() {
   const transactionsQuery = useMemo(() => (
     firestore ? collection(firestore, "transactions") : null
   ), [firestore]);
-  const { data: transactions } = useCollection<Transaction>(transactionsQuery);
+  const { data: transactions, loading } = useCollection<Transaction>(transactionsQuery);
 
-  const balances = useMemo(() => {
+  const accountBalances = useMemo(() => {
     if (!transactions) {
-      return { cash: 0, bank: 0, mobile: 0 };
+      return [];
     }
-    const cash = transactions.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
-    const bank = transactions.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
-    const mobile = transactions.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
-    return { cash, bank, mobile };
+
+    const balancesByMethod: { [method: string]: number } = {};
+
+    transactions.forEach(t => {
+        if (!t.method) return;
+
+        if (balancesByMethod[t.method] === undefined) {
+            balancesByMethod[t.method] = 0;
+        }
+
+        const amount = Number(t.amount) || 0;
+        if (t.type === 'income') {
+            balancesByMethod[t.method] += amount;
+        } else if (t.type === 'expense') {
+            balancesByMethod[t.method] -= amount;
+        }
+    });
+
+    return paymentMethods.map(method => {
+        const info = methodInfo[method];
+        return {
+            method: method,
+            balance: balancesByMethod[method] || 0,
+            title: info?.title || method,
+            Icon: info?.Icon || Wallet,
+        }
+    });
+
   }, [transactions]);
 
 
@@ -36,35 +67,23 @@ export default function AccountsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">হাতে ক্যাশ আছে</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">৳ {balances.cash.toLocaleString('bn-BD')}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">ব্যাংক ব্যালেন্স</CardTitle>
-                <Landmark className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">৳ {balances.bank.toLocaleString('bn-BD')}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">বিকাশ/নগদ</CardTitle>
-                <Smartphone className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">৳ {balances.mobile.toLocaleString('bn-BD')}</div>
-              </CardContent>
-            </Card>
-          </div>
+          {loading ? (
+            <p className="text-center">হিসাব লোড হচ্ছে...</p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {accountBalances.map(({ method, balance, title, Icon }) => (
+                 <Card key={method}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">{title}</CardTitle>
+                      <Icon className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">৳ {balance.toLocaleString('bn-BD')}</div>
+                    </CardContent>
+                  </Card>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
