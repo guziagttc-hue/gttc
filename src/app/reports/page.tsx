@@ -49,6 +49,20 @@ export default function ReportsPage() {
   const [selectedMonth, setSelectedMonth] = useState<MonthlyReport | null>(null);
   const [monthDetails, setMonthDetails] = useState<{income: Transaction[], expense: Transaction[]}>({ income: [], expense: [] });
 
+  const getDateFromTimestamp = (timestamp: any): Date | null => {
+    if (!timestamp) return null;
+    if (timestamp instanceof Date) {
+      return timestamp;
+    }
+    if (typeof timestamp.toDate === 'function') {
+      return timestamp.toDate();
+    }
+    if (timestamp.seconds && typeof timestamp.seconds === 'number') {
+      return new Date(timestamp.seconds * 1000);
+    }
+    return null;
+  };
+
   const report = useMemo(() => {
     if (!transactions) {
       return {
@@ -59,11 +73,17 @@ export default function ReportsPage() {
     }
 
     const monthlyIncome = transactions
-      .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'income' && d && isThisMonth(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
     const monthlyExpense = transactions
-      .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'expense' && d && isThisMonth(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const netProfit = monthlyIncome - monthlyExpense;
@@ -79,8 +99,8 @@ export default function ReportsPage() {
     const monthlyData: { [key: string]: { income: number; expense: number } } = {};
 
     transactions.forEach(t => {
-      if (t.createdAt) {
-        const date = t.createdAt.toDate();
+      const date = getDateFromTimestamp(t.createdAt);
+      if (date) {
         const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
         if (!monthlyData[monthKey]) {
@@ -120,10 +140,15 @@ export default function ReportsPage() {
 
     const getMonthTransactions = (type: 'income' | 'expense') => 
       transactions.filter(t => {
-        if (t.type !== type || !t.createdAt) return false;
-        const date = t.createdAt.toDate();
-        return date.getFullYear() === year && date.getMonth() + 1 === month;
-      }).sort((a, b) => b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime());
+        if (t.type !== type) return false;
+        const date = getDateFromTimestamp(t.createdAt);
+        return date && date.getFullYear() === year && date.getMonth() + 1 === month;
+      }).sort((a, b) => {
+        const dateA = getDateFromTimestamp(a.createdAt);
+        const dateB = getDateFromTimestamp(b.createdAt);
+        if (!dateA || !dateB) return 0;
+        return dateB.getTime() - dateA.getTime();
+      });
 
     setMonthDetails({ 
       income: getMonthTransactions('income'),

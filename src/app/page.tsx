@@ -23,6 +23,9 @@ export default function Home() {
 
   const getDateFromTimestamp = (timestamp: any): Date | null => {
     if (!timestamp) return null;
+    if (timestamp instanceof Date) {
+      return timestamp;
+    }
     if (typeof timestamp.toDate === 'function') {
       return timestamp.toDate();
     }
