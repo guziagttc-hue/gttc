@@ -21,6 +21,17 @@ export default function Home() {
   const { data: students } = useCollection<Student>(studentsQuery);
   const { data: transactions } = useCollection<Transaction>(transactionsQuery);
 
+  const getDateFromTimestamp = (timestamp: any): Date | null => {
+    if (!timestamp) return null;
+    if (typeof timestamp.toDate === 'function') {
+      return timestamp.toDate();
+    }
+    if (timestamp.seconds && typeof timestamp.seconds === 'number') {
+      return new Date(timestamp.seconds * 1000);
+    }
+    return null;
+  }
+
   const stats = useMemo(() => {
     if (!transactions || !students) {
       return {
@@ -36,27 +47,45 @@ export default function Home() {
     }
 
     const todaysIncome = transactions
-      .filter(t => t.type === 'income' && t.createdAt && isToday(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'income' && d && isToday(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
     const yesterdaysIncome = transactions
-      .filter(t => t.type === 'income' && t.createdAt && isYesterday(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'income' && d && isYesterday(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const todaysExpense = transactions
-      .filter(t => t.type === 'expense' && t.createdAt && isToday(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'expense' && d && isToday(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const activeStudents = students.filter(s => (s.enrollmentStatus || 'চলমান') === 'চলমান').length;
 
-    const newStudentsToday = students.filter(s => s.createdAt && isToday(s.createdAt.toDate())).length;
+    const newStudentsToday = students.filter(s => {
+      const d = getDateFromTimestamp(s.createdAt);
+      return d && isToday(d);
+    }).length;
 
     const monthlyIncome = transactions
-      .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'income' && d && isThisMonth(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
     const monthlyExpense = transactions
-      .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
+      .filter(t => {
+        const d = getDateFromTimestamp(t.createdAt);
+        return t.type === 'expense' && d && isThisMonth(d);
+      })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const monthlyNetProfit = monthlyIncome - monthlyExpense;
