@@ -6,7 +6,7 @@ import { useFirestore, useCollection } from "@/firebase";
 import { collection } from "firebase/firestore";
 import type { Student, Transaction } from "@/lib/data";
 import { useMemo } from "react";
-import { isToday, isThisMonth } from "date-fns";
+import { isToday } from "date-fns";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -43,7 +43,7 @@ export default function Home() {
         totalExpense: 0,
         activeStudents: 0,
         newStudentsToday: 0,
-        monthlyNetProfit: 0,
+        dailyNetProfit: 0,
         totalDue: 0,
         totalStudents: 0,
       };
@@ -64,21 +64,21 @@ export default function Home() {
       return d && isToday(d);
     }).length;
 
-    const monthlyIncome = transactions
+    const dailyIncome = transactions
       .filter(t => {
         const d = getDateFromTimestamp(t.createdAt);
-        return t.type === 'income' && d && isThisMonth(d);
+        return t.type === 'income' && d && isToday(d);
       })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
-    const monthlyExpense = transactions
+    const dailyExpense = transactions
       .filter(t => {
         const d = getDateFromTimestamp(t.createdAt);
-        return t.type === 'expense' && d && isThisMonth(d);
+        return t.type === 'expense' && d && isToday(d);
       })
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
-    const monthlyNetProfit = monthlyIncome - monthlyExpense;
+    const dailyNetProfit = dailyIncome - dailyExpense;
 
     const totalDue = students.reduce((sum, s) => sum + (Number(s.due) || 0), 0);
 
@@ -87,7 +87,7 @@ export default function Home() {
       totalExpense,
       activeStudents,
       newStudentsToday,
-      monthlyNetProfit,
+      dailyNetProfit,
       totalDue,
       totalStudents: students.length,
     };
@@ -143,11 +143,11 @@ export default function Home() {
         </Card>
         <Card className="border-l-4 border-green-600">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-muted-foreground">নেট প্রফিট (মাসিক)</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">নেট প্রফিট (আজকের)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">৳ {stats.monthlyNetProfit.toLocaleString('bn-BD')}</div>
-            <p className="text-xs text-muted-foreground">চলতি মাস</p>
+            <div className="text-2xl font-bold text-green-600">৳ {stats.dailyNetProfit.toLocaleString('bn-BD')}</div>
+            <p className="text-xs text-muted-foreground">আজকের দিনের হিসাব</p>
           </CardContent>
         </Card>
       </div>
