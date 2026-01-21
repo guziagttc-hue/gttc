@@ -32,15 +32,15 @@ export default function Home() {
 
     const todaysIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isToday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
     const yesterdaysIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isYesterday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const todaysExpense = transactions
       .filter(t => t.type === 'expense' && t.createdAt && isToday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const activeStudents = students.filter(s => (s.enrollmentStatus || 'চলমান') === 'চলমান').length;
 
@@ -48,15 +48,15 @@ export default function Home() {
 
     const monthlyIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
       
     const monthlyExpense = transactions
       .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
     const monthlyNetProfit = monthlyIncome - monthlyExpense;
 
-    const totalDue = students.reduce((sum, s) => sum + Number(s.due || 0), 0);
+    const totalDue = students.reduce((sum, s) => sum + (Number(s.due) || 0), 0);
 
     return {
       todaysIncome,

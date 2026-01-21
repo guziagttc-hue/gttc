@@ -13,9 +13,9 @@ export default function AccountsPage() {
   const { data: transactions } = useCollection<Transaction>(transactionsRef);
 
   const balances = useMemo(() => {
-    const cash = transactions?.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
-    const bank = transactions?.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
-    const mobile = transactions?.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0) || 0;
+    const cash = transactions?.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
+    const bank = transactions?.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
+    const mobile = transactions?.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
     return { cash, bank, mobile };
   }, [transactions]);
 
