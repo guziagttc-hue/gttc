@@ -5,6 +5,7 @@ import {
   type DocumentData,
   type DocumentReference,
   type Unsubscribe,
+  Timestamp,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
@@ -25,8 +26,15 @@ export function useDoc<T extends DocumentData>(
       docRef,
       (snapshot) => {
         if (snapshot.exists()) {
-          const docData = { docId: snapshot.id, ...snapshot.data() } as T;
-          setData(docData);
+          const docData = snapshot.data();
+          // Ensure Timestamps are correctly hydrated, as they might be plain objects
+          for (const key in docData) {
+            const value = docData[key];
+            if (value && typeof value === 'object' && 'seconds' in value && 'nanoseconds' in value && typeof (value as any).toDate !== 'function') {
+              docData[key] = new Timestamp(value.seconds, value.nanoseconds);
+            }
+          }
+          setData({ docId: snapshot.id, ...docData } as T);
         } else {
           setData(null);
         }
