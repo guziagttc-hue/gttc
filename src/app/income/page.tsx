@@ -25,6 +25,7 @@ import { PlusCircle } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
 import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 const toEnglish = (s: string): string => {
   const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -40,6 +41,7 @@ export default function IncomePage() {
   const transactionsRef = firestore ? collection(firestore, "transactions") : null;
   const incomeQuery = transactionsRef ? query(transactionsRef, where("type", "==", "income"), orderBy("createdAt", "desc")) : null;
   const { data: incomeData, loading } = useCollection<Transaction>(incomeQuery);
+  const { toast } = useToast();
 
   const [source, setSource] = useState('');
   const [amount, setAmount] = useState('');
@@ -49,13 +51,13 @@ export default function IncomePage() {
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!source || !amount || !method || !transactionsRef) {
-      alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
+      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "অনুগ্রহ করে সকল তথ্য পূরণ করুন।" });
       return;
     }
 
     const numericAmount = Number(toEnglish(amount));
     if (isNaN(numericAmount) || numericAmount <= 0) {
-      alert("অনুগ্রহ করে টাকার পরিমাণে সঠিক সংখ্যা লিখুন।");
+      toast({ variant: "destructive", title: "ভুল ইনপুট", description: "অনুগ্রহ করে টাকার পরিমাণে সঠিক সংখ্যা লিখুন।" });
       return;
     }
 

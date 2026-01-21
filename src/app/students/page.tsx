@@ -94,7 +94,7 @@ export default function StudentsPage() {
 
     // Validation with specific messages
     if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || !newStudentEducation || !newStudentAddress || !newStudentCourseFee || !newStudentAge) {
-      alert("অনুগ্রহ করে সকল আবশ্যক তথ্য পূরণ করুন।");
+      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "অনুগ্রহ করে সকল আবশ্যক তথ্য পূরণ করুন।" });
       return;
     }
 
@@ -103,27 +103,27 @@ export default function StudentsPage() {
     const age = Number(toEnglish(newStudentAge));
 
     if (isNaN(totalFee) || isNaN(paid) || isNaN(age)) {
-        alert("অনুগ্রহ করে ফি, পরিশোধ এবং বয়সের পরিমাণে সঠিক সংখ্যা লিখুন।");
+        toast({ variant: "destructive", title: "ভুল ইনপুট", description: "অনুগ্রহ করে ফি, পরিশোধ এবং বয়সের পরিমাণে সঠিক সংখ্যা লিখুন।" });
         return;
     }
 
     if (age < 18) {
-        alert("ছাত্রের বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।");
+        toast({ variant: "destructive", title: "ভুল বয়স", description: "ছাত্রের বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।" });
         return;
     }
     
     if (totalFee <= 0) {
-        alert("কোর্স ফি অবশ্যই একটি ধনাত্মক সংখ্যা হতে হবে।");
+        toast({ variant: "destructive", title: "ভুল কোর্স ফি", description: "কোর্স ফি অবশ্যই একটি ধনাত্মক সংখ্যা হতে হবে।" });
         return;
     }
     
     if (paid > totalFee) {
-        alert("পরিশোধিত পরিমাণ কোর্স ফি-এর চেয়ে বেশি হতে পারে না।");
+        toast({ variant: "destructive", title: "ভুল পরিশোধ", description: "পরিশোধিত পরিমাণ কোর্স ফি-এর চেয়ে বেশি হতে পারে না।" });
         return;
     }
 
     if (paid > 0 && !newStudentPaymentMethod) {
-        alert("টাকা পরিশোধ করা হলে পেমেন্ট মেথড সিলেক্ট করুন।");
+        toast({ variant: "destructive", title: "পেমেন্ট মেথড আবশ্যক", description: "টাকা পরিশোধ করা হলে পেমেন্ট মেথড সিলেক্ট করুন।" });
         return;
     }
 
@@ -202,12 +202,12 @@ export default function StudentsPage() {
 
     const paymentAmount = Number(toEnglish(newPaymentAmount));
     if (isNaN(paymentAmount) || paymentAmount <= 0) {
-        alert("অনুগ্রহ করে সঠিক পরিমাণ লিখুন।");
+        toast({ variant: "destructive", title: "ভুল ইনপুট", description: "অনুগ্রহ করে সঠিক পরিমাণ লিখুন।" });
         return;
     }
     
     if (!newPaymentMethod) {
-        alert("অনুগ্রহ করে পেমেন্ট মেথড সিলেক্ট করুন।");
+        toast({ variant: "destructive", title: "পেমেন্ট মেথড আবশ্যক", description: "অনুগ্রহ করে পেমেন্ট মেথড সিলেক্ট করুন।" });
         return;
     }
 
