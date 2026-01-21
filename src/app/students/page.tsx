@@ -36,6 +36,7 @@ import { format } from "date-fns";
 import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, updateDoc, doc, serverTimestamp, query, orderBy } from "firebase/firestore";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 
 const toEnglish = (s: string): string => {
   const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -51,6 +52,7 @@ export default function StudentsPage() {
   const studentsRef = firestore ? collection(firestore, "students") : null;
   const studentsQuery = studentsRef ? query(studentsRef, orderBy('createdAt', 'desc')) : null;
   const { data: students, loading } = useCollection<Student>(studentsQuery);
+  const { toast } = useToast();
 
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
@@ -75,17 +77,30 @@ export default function StudentsPage() {
   const filteredStudents = students?.filter(
     (student) =>
       student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (student.id && student.id.toLowerCase().includes(searchQuery.toLowerCase())) ||
       student.mobile.includes(searchQuery)
   );
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firestore) return;
+    if (!firestore) {
+      toast({
+        variant: "destructive",
+        title: "ত্রুটি",
+        description: "ডাটাবেস সংযোগ স্থাপন করা যায়নি।",
+      });
+      return;
+    }
 
-    const totalFee = Number(toEnglish(newStudentCourseFee)) || 0;
+    // Validation with specific messages
+    if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || !newStudentEducation || !newStudentAddress || !newStudentCourseFee || !newStudentAge) {
+      alert("অনুগ্রহ করে সকল আবশ্যক তথ্য পূরণ করুন।");
+      return;
+    }
+
+    const totalFee = Number(toEnglish(newStudentCourseFee));
     const paid = Number(toEnglish(newStudentPaidAmount)) || 0;
-    const age = Number(toEnglish(newStudentAge)) || 0;
+    const age = Number(toEnglish(newStudentAge));
 
     if (isNaN(totalFee) || isNaN(paid) || isNaN(age)) {
         alert("অনুগ্রহ করে ফি, পরিশোধ এবং বয়সের পরিমাণে সঠিক সংখ্যা লিখুন।");
@@ -96,70 +111,90 @@ export default function StudentsPage() {
         alert("ছাত্রের বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।");
         return;
     }
+    
+    if (totalFee <= 0) {
+        alert("কোর্স ফি অবশ্যই একটি ধনাত্মক সংখ্যা হতে হবে।");
+        return;
+    }
+    
+    if (paid > totalFee) {
+        alert("পরিশোধিত পরিমাণ কোর্স ফি-এর চেয়ে বেশি হতে পারে না।");
+        return;
+    }
+
+    if (paid > 0 && !newStudentPaymentMethod) {
+        alert("টাকা পরিশোধ করা হলে পেমেন্ট মেথড সিলেক্ট করুন।");
+        return;
+    }
 
     const due = totalFee - paid;
-
-    if (!newStudentName || !newStudentFatherName || !newStudentMobile || !newStudentCourse || totalFee <= 0 || !newStudentEducation || !newStudentAddress) {
-        alert("অনুগ্রহ করে সকল তথ্য পূরণ করুন।");
-        return;
-    }
-    
-    if (paid > 0 && !newStudentPaymentMethod) {
-        alert("অনুগ্রহ করে পেমেন্ট মেথড সিলেক্ট করুন।");
-        return;
-    }
-    
     const admissionDate = date || new Date();
-    const studentsRef = collection(firestore, "students");
+    
+    try {
+        if (!studentsRef) throw new Error("Student collection reference not available.");
 
-    const newStudentData: Omit<Student, 'docId' | 'createdAt'> = {
-        id: `ST-${Date.now().toString().slice(-6)}`,
-        name: newStudentName,
-        fatherName: newStudentFatherName,
-        mobile: newStudentMobile,
-        age: age,
-        education: newStudentEducation,
-        address: newStudentAddress,
-        course: newStudentCourse,
-        totalFee: totalFee,
-        paid: paid,
-        due: due,
-        status: due <= 0 ? 'Paid' : 'Due',
-        enrollmentStatus: 'চলমান',
-        payments: paid > 0 ? [{ date: format(admissionDate, "dd-MM-yyyy"), amount: paid }] : [],
-    };
+        const newStudentData: Omit<Student, 'docId' | 'createdAt'> = {
+            id: `ST-${Date.now().toString().slice(-6)}`,
+            name: newStudentName,
+            fatherName: newStudentFatherName,
+            mobile: newStudentMobile,
+            age: age,
+            education: newStudentEducation,
+            address: newStudentAddress,
+            course: newStudentCourse,
+            totalFee: totalFee,
+            paid: paid,
+            due: due,
+            status: due <= 0 ? 'Paid' : 'Due',
+            enrollmentStatus: 'চলমান',
+            payments: paid > 0 ? [{ date: format(admissionDate, "dd-MM-yyyy"), amount: paid }] : [],
+        };
 
-    await addDoc(collection(firestore, 'students'), {
-        ...newStudentData,
-        createdAt: serverTimestamp(),
-    });
-
-    // Add transaction if payment was made
-    if (paid > 0 && newStudentPaymentMethod) {
-        const transactionsRef = collection(firestore, "transactions");
-        await addDoc(transactionsRef, {
-            type: 'income',
-            source: 'ভর্তি ফি',
-            amount: paid,
-            method: newStudentPaymentMethod,
-            description: `${newStudentName} - ${newStudentCourse}`,
-            date: format(admissionDate, "dd-MM-yyyy"),
+        await addDoc(studentsRef, {
+            ...newStudentData,
             createdAt: serverTimestamp(),
         });
-    }
 
-    // Reset form fields
-    setNewStudentName('');
-    setNewStudentFatherName('');
-    setNewStudentMobile('');
-    setNewStudentAge('');
-    setNewStudentEducation('');
-    setNewStudentAddress('');
-    setNewStudentCourse('');
-    setNewStudentCourseFee('');
-    setNewStudentPaidAmount('');
-    setNewStudentPaymentMethod(undefined);
-    setDate(new Date());
+        // Add transaction if payment was made
+        if (paid > 0 && newStudentPaymentMethod) {
+            const transactionsRef = collection(firestore, "transactions");
+            await addDoc(transactionsRef, {
+                type: 'income',
+                source: 'ভর্তি ফি',
+                amount: paid,
+                method: newStudentPaymentMethod,
+                description: `${newStudentName} - ${newStudentCourse}`,
+                date: format(admissionDate, "dd-MM-yyyy"),
+                createdAt: serverTimestamp(),
+            });
+        }
+        
+        toast({
+            title: "সফল!",
+            description: `${newStudentName} কে ছাত্র হিসেবে সফলভাবে যোগ করা হয়েছে।`,
+        });
+
+        // Reset form fields
+        setNewStudentName('');
+        setNewStudentFatherName('');
+        setNewStudentMobile('');
+        setNewStudentAge('');
+        setNewStudentEducation('');
+        setNewStudentAddress('');
+        setNewStudentCourse('');
+        setNewStudentCourseFee('');
+        setNewStudentPaidAmount('');
+        setNewStudentPaymentMethod(undefined);
+        setDate(new Date());
+
+    } catch (error) {
+        console.error("Error adding student: ", error);
+        toast({
+            variant: "destructive",
+            title: "ত্রুটি",
+            description: "ছাত্র যোগ করতে একটি সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+        });
+    }
   };
 
   const handleTakePayment = async () => {
