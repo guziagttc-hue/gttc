@@ -10,11 +10,16 @@ import { isToday, isYesterday, isThisMonth } from "date-fns";
 
 export default function Home() {
   const firestore = useFirestore();
-  const studentsRef = firestore ? collection(firestore, "students") : null;
-  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
   
-  const { data: students } = useCollection<Student>(studentsRef);
-  const { data: transactions } = useCollection<Transaction>(transactionsRef);
+  const studentsQuery = useMemo(() => (
+    firestore ? collection(firestore, "students") : null
+  ), [firestore]);
+  const transactionsQuery = useMemo(() => (
+    firestore ? collection(firestore, "transactions") : null
+  ), [firestore]);
+  
+  const { data: students } = useCollection<Student>(studentsQuery);
+  const { data: transactions } = useCollection<Transaction>(transactionsQuery);
 
   const stats = useMemo(() => {
     if (!transactions || !students) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,8 +48,11 @@ const toEnglish = (s: string): string => {
 
 export default function StudentsPage() {
   const firestore = useFirestore();
-  const studentsRef = firestore ? collection(firestore, "students") : null;
-  const studentsQuery = studentsRef ? query(studentsRef, orderBy('createdAt', 'desc')) : null;
+  
+  const studentsQuery = useMemo(() => (
+    firestore ? query(collection(firestore, "students"), orderBy('createdAt', 'desc')) : null
+  ), [firestore]);
+
   const { data: students, loading } = useCollection<Student>(studentsQuery);
   const { toast } = useToast();
 
@@ -81,6 +84,7 @@ export default function StudentsPage() {
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    const studentsRef = firestore ? collection(firestore, "students") : null;
     if (!firestore) {
       toast({
         variant: "destructive",

@@ -40,8 +40,11 @@ interface MonthlyReport {
 
 export default function ReportsPage() {
   const firestore = useFirestore();
-  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
-  const { data: transactions } = useCollection<Transaction>(transactionsRef);
+  
+  const transactionsQuery = useMemo(() => (
+    firestore ? collection(firestore, "transactions") : null
+  ), [firestore]);
+  const { data: transactions } = useCollection<Transaction>(transactionsQuery);
 
   const [selectedMonth, setSelectedMonth] = useState<MonthlyReport | null>(null);
   const [monthDetails, setMonthDetails] = useState<{income: Transaction[], expense: Transaction[]}>({ income: [], expense: [] });

@@ -3,19 +3,25 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, Landmark, Smartphone } from "lucide-react";
 import { useFirestore, useCollection } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { collection } from "firebase/firestore";
 import type { Transaction } from "@/lib/data";
 import { useMemo } from "react";
 
 export default function AccountsPage() {
   const firestore = useFirestore();
-  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
-  const { data: transactions } = useCollection<Transaction>(transactionsRef);
+  
+  const transactionsQuery = useMemo(() => (
+    firestore ? collection(firestore, "transactions") : null
+  ), [firestore]);
+  const { data: transactions } = useCollection<Transaction>(transactionsQuery);
 
   const balances = useMemo(() => {
-    const cash = transactions?.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
-    const bank = transactions?.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
-    const mobile = transactions?.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0) || 0;
+    if (!transactions) {
+      return { cash: 0, bank: 0, mobile: 0 };
+    }
+    const cash = transactions.filter(t => t.method === 'ক্যাশ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
+    const bank = transactions.filter(t => t.method === 'ব্যাংক').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
+    const mobile = transactions.filter(t => t.method === 'বিকাশ/নগদ').reduce((acc, t) => acc + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), 0);
     return { cash, bank, mobile };
   }, [transactions]);
 

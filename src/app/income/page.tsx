@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,8 +38,13 @@ const toEnglish = (s: string): string => {
 
 export default function IncomePage() {
   const firestore = useFirestore();
-  const transactionsRef = firestore ? collection(firestore, "transactions") : null;
-  const incomeQuery = transactionsRef ? query(transactionsRef, where("type", "==", "income"), orderBy("createdAt", "desc")) : null;
+  
+  const incomeQuery = useMemo(() => (
+    firestore 
+    ? query(collection(firestore, "transactions"), where("type", "==", "income"), orderBy("createdAt", "desc"))
+    : null
+  ), [firestore]);
+
   const { data: incomeData, loading } = useCollection<Transaction>(incomeQuery);
   const { toast } = useToast();
 
@@ -50,6 +55,7 @@ export default function IncomePage() {
 
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
+    const transactionsRef = firestore ? collection(firestore, "transactions") : null;
     if (!source || !amount || !method || !transactionsRef) {
       toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "অনুগ্রহ করে সকল তথ্য পূরণ করুন।" });
       return;

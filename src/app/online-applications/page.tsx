@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -17,8 +18,11 @@ import { format } from "date-fns";
 
 export default function OnlineApplicationsPage() {
   const firestore = useFirestore();
-  const applicationsRef = firestore ? collection(firestore, "onlineApplications") : null;
-  const applicationsQuery = applicationsRef ? query(applicationsRef, orderBy('createdAt', 'desc')) : null;
+
+  const applicationsQuery = useMemo(() => (
+    firestore ? query(collection(firestore, "onlineApplications"), orderBy('createdAt', 'desc')) : null
+  ), [firestore]);
+
   const { data: applications, loading } = useCollection<OnlineApplication>(applicationsQuery);
 
   return (
