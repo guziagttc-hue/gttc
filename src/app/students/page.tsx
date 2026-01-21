@@ -75,12 +75,12 @@ export default function StudentsPage() {
   const [newPaymentAmount, setNewPaymentAmount] = useState('');
   const [newPaymentMethod, setNewPaymentMethod] = useState<'ক্যাশ' | 'বিকাশ/নগদ' | 'ব্যাংক'>();
 
-  const filteredStudents = students?.filter(
+  const filteredStudents = useMemo(() => students?.filter(
     (student) =>
       student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (student.id && student.id.toLowerCase().includes(searchQuery.toLowerCase())) ||
       student.mobile.includes(searchQuery)
-  );
+  ), [students, searchQuery]);
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,19 +214,20 @@ export default function StudentsPage() {
 
     const studentDocRef = doc(firestore, "students", selectedStudent.docId);
 
-    const newPaid = selectedStudent.paid + paymentAmount;
-    const newDue = selectedStudent.totalFee - newPaid;
-    const updatedStudent: Partial<Student> = {
+    const newPaid = (Number(selectedStudent.paid) || 0) + paymentAmount;
+    const newDue = (Number(selectedStudent.totalFee) || 0) - newPaid;
+
+    const updatedStudentData: Partial<Student> = {
         paid: newPaid,
         due: newDue,
         status: newDue <= 0 ? 'Paid' : 'Due',
         payments: [
-            ...selectedStudent.payments,
+            ...(selectedStudent.payments || []),
             { date: format(new Date(), "dd-MM-yyyy"), amount: paymentAmount }
         ]
     };
     
-    await updateDoc(studentDocRef, updatedStudent);
+    await updateDoc(studentDocRef, updatedStudentData);
 
     // Add transaction for this payment
     const transactionsRef = collection(firestore, "transactions");
@@ -239,9 +240,18 @@ export default function StudentsPage() {
         date: format(new Date(), "dd-MM-yyyy"),
         createdAt: serverTimestamp(),
     });
+    
+    toast({
+        title: "সফল!",
+        description: `৳${paymentAmount.toLocaleString('bn-BD')} পেমেন্ট সফলভাবে যোগ করা হয়েছে।`,
+    });
 
     // Update the view in the dialog
-    setSelectedStudent({ ...selectedStudent, ...updatedStudent } as Student);
+    setSelectedStudent({ 
+      ...selectedStudent, 
+      ...updatedStudentData
+    } as Student);
+
     setNewPaymentAmount('');
     setNewPaymentMethod(undefined);
   };
@@ -387,9 +397,9 @@ export default function StudentsPage() {
                   </TableCell>
                   <TableCell className="font-medium">{student.name}</TableCell>
                   <TableCell>{student.course}</TableCell>
-                  <TableCell>৳{student.totalFee.toLocaleString('bn-BD')}</TableCell>
-                  <TableCell>৳{student.paid.toLocaleString('bn-BD')}</TableCell>
-                  <TableCell>৳{student.due.toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>৳{(student.totalFee || 0).toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>৳{(student.paid || 0).toLocaleString('bn-BD')}</TableCell>
+                  <TableCell>৳{(student.due || 0).toLocaleString('bn-BD')}</TableCell>
                   <TableCell>
                     <Badge variant={student.status === 'Paid' ? 'default' : 'destructive'} className={student.status === 'Paid' ? 'bg-green-500' : ''}>
                       {student.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
@@ -443,9 +453,9 @@ export default function StudentsPage() {
 
                   <div className="md:col-span-2 my-2"><Separator /></div>
 
-                  <div><strong>মোট ফি:</strong> ৳{selectedStudent.totalFee.toLocaleString('bn-BD')}</div>
-                  <div><strong>পরিশোধিত:</strong> <span className="text-green-600 font-medium">৳{selectedStudent.paid.toLocaleString('bn-BD')}</span></div>
-                  <div><strong>বাকি:</strong> <span className="text-destructive font-medium">৳{selectedStudent.due.toLocaleString('bn-BD')}</span></div>
+                  <div><strong>মোট ফি:</strong> ৳{(selectedStudent.totalFee || 0).toLocaleString('bn-BD')}</div>
+                  <div><strong>পরিশোধিত:</strong> <span className="text-green-600 font-medium">৳{(selectedStudent.paid || 0).toLocaleString('bn-BD')}</span></div>
+                  <div><strong>বাকি:</strong> <span className="text-destructive font-medium">৳{(selectedStudent.due || 0).toLocaleString('bn-BD')}</span></div>
                   <div className="flex items-center"><strong>ফি-এর অবস্থা:</strong> 
                     <Badge variant={selectedStudent.status === 'Paid' ? 'default' : 'destructive'} className={`ml-2 ${selectedStudent.status === 'Paid' ? 'bg-green-500' : ''}`}>
                       {selectedStudent.status === 'Paid' ? 'পরিশোধিত' : 'বাকি আছে'}
@@ -523,7 +533,7 @@ export default function StudentsPage() {
 
               <div>
                 <h4 className="font-semibold mb-4">পেমেন্টের ইতিহাস</h4>
-                {selectedStudent.payments.length > 0 ? (
+                {selectedStudent.payments?.length > 0 ? (
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -535,7 +545,7 @@ export default function StudentsPage() {
                       {selectedStudent.payments.map((payment, index) => (
                         <TableRow key={index}>
                           <TableCell>{payment.date}</TableCell>
-                          <TableCell className="text-right">৳{payment.amount.toLocaleString('bn-BD')}</TableCell>
+                          <TableCell className="text-right">৳{(payment.amount || 0).toLocaleString('bn-BD')}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
