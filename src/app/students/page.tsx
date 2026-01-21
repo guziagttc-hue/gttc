@@ -12,7 +12,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/datepicker";
 import {
   Table,
   TableBody,
@@ -54,7 +53,6 @@ export default function StudentsPage() {
   const { data: students, loading } = useCollection<Student>(studentsQuery);
   const { toast } = useToast();
 
-  const [date, setDate] = useState<Date | undefined>(new Date());
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -128,7 +126,7 @@ export default function StudentsPage() {
     }
 
     const due = totalFee - paid;
-    const admissionDate = date || new Date();
+    const admissionDate = new Date();
     
     try {
         if (!studentsRef) throw new Error("Student collection reference not available.");
@@ -185,7 +183,6 @@ export default function StudentsPage() {
         setNewStudentCourseFee('');
         setNewStudentPaidAmount('');
         setNewStudentPaymentMethod(undefined);
-        setDate(new Date());
 
     } catch (error) {
         console.error("Error adding student: ", error);
@@ -298,7 +295,7 @@ export default function StudentsPage() {
                 <Textarea id="address" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা" value={newStudentAddress} onChange={e => setNewStudentAddress(e.target.value)} required />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="course">কোর্স সিলেক্ট করুন</Label>
                 <Select value={newStudentCourse} onValueChange={setNewStudentCourse} required>
@@ -313,10 +310,6 @@ export default function StudentsPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="admission-date">ভর্তির তারিখ</Label>
-                <DatePicker date={date} setDate={setDate} />
               </div>
             </div>
             
