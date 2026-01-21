@@ -54,11 +54,19 @@ export default function ReportsPage() {
     if (timestamp instanceof Date) {
       return timestamp;
     }
-    if (typeof timestamp.toDate === 'function') {
+    if (typeof timestamp.toDate === 'function') { // Firestore Timestamp
       return timestamp.toDate();
     }
-    if (timestamp.seconds && typeof timestamp.seconds === 'number') {
+    // Object with seconds and nanoseconds (from serialization)
+    if (typeof timestamp === 'object' && timestamp.seconds && typeof timestamp.seconds === 'number') {
       return new Date(timestamp.seconds * 1000);
+    }
+    // ISO Date string
+    if (typeof timestamp === 'string') {
+        const d = new Date(timestamp);
+        if (!isNaN(d.getTime())) {
+            return d;
+        }
     }
     return null;
   };
