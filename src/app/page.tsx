@@ -25,6 +25,7 @@ export default function Home() {
         activeStudents: 0,
         newStudentsToday: 0,
         monthlyNetProfit: 0,
+        totalDue: 0,
       };
     }
 
@@ -56,6 +57,8 @@ export default function Home() {
 
     const monthlyNetProfit = monthlyIncome - monthlyExpense;
 
+    const totalDue = students.reduce((sum, s) => sum + (s.due || 0), 0);
+
     return {
       todaysIncome,
       yesterdaysIncome,
@@ -63,12 +66,13 @@ export default function Home() {
       activeStudents,
       newStudentsToday,
       monthlyNetProfit,
+      totalDue,
     };
   }, [transactions, students]);
 
   return (
     <div className="animate-fade-in-up">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-6">
         <Card className="border-l-4 border-green-500">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">আজকের মোট আয়</CardTitle>
@@ -85,6 +89,15 @@ export default function Home() {
           <CardContent>
             <div className="text-2xl font-bold">৳ {stats.todaysExpense.toLocaleString('bn-BD')}</div>
             <p className="text-xs text-muted-foreground">&nbsp;</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-yellow-500">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">ছাত্রদের মোট বাকি</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">৳ {stats.totalDue.toLocaleString('bn-BD')}</div>
+            <p className="text-xs text-muted-foreground">সকল ছাত্রছাত্রী থেকে</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-accent">
