@@ -57,11 +57,11 @@ export default function ReportsPage() {
 
     const monthlyIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
       
     const monthlyExpense = transactions
       .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const netProfit = monthlyIncome - monthlyExpense;
 
@@ -85,9 +85,9 @@ export default function ReportsPage() {
         }
 
         if (t.type === 'income') {
-          monthlyData[monthKey].income += t.amount;
+          monthlyData[monthKey].income += Number(t.amount || 0);
         } else {
-          monthlyData[monthKey].expense += t.amount;
+          monthlyData[monthKey].expense += Number(t.amount || 0);
         }
       }
     });

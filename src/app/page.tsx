@@ -6,7 +6,7 @@ import { useFirestore, useCollection } from "@/firebase";
 import { collection, query } from "firebase/firestore";
 import type { Student, Transaction } from "@/lib/data";
 import { useMemo } from "react";
-import { isToday, isYesterday, isThisMonth, startOfToday } from "date-fns";
+import { isToday, isYesterday, isThisMonth } from "date-fns";
 
 export default function Home() {
   const firestore = useFirestore();
@@ -26,22 +26,21 @@ export default function Home() {
         newStudentsToday: 0,
         monthlyNetProfit: 0,
         totalDue: 0,
+        totalStudents: 0,
       };
     }
 
-    const today = startOfToday();
-
     const todaysIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isToday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
       
     const yesterdaysIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isYesterday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const todaysExpense = transactions
       .filter(t => t.type === 'expense' && t.createdAt && isToday(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const activeStudents = students.filter(s => (s.enrollmentStatus || 'চলমান') === 'চলমান').length;
 
@@ -49,15 +48,15 @@ export default function Home() {
 
     const monthlyIncome = transactions
       .filter(t => t.type === 'income' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
       
     const monthlyExpense = transactions
       .filter(t => t.type === 'expense' && t.createdAt && isThisMonth(t.createdAt.toDate()))
-      .reduce((sum, t) => sum + t.amount, 0);
+      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
     const monthlyNetProfit = monthlyIncome - monthlyExpense;
 
-    const totalDue = students.reduce((sum, s) => sum + (s.due || 0), 0);
+    const totalDue = students.reduce((sum, s) => sum + Number(s.due || 0), 0);
 
     return {
       todaysIncome,
@@ -67,6 +66,7 @@ export default function Home() {
       newStudentsToday,
       monthlyNetProfit,
       totalDue,
+      totalStudents: students.length,
     };
   }, [transactions, students]);
 
@@ -91,6 +91,24 @@ export default function Home() {
             <p className="text-xs text-muted-foreground">&nbsp;</p>
           </CardContent>
         </Card>
+        <Card className="border-l-4 border-accent">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">এক্টিভ ছাত্রছাত্রী</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.activeStudents.toLocaleString('bn-BD')} জন</div>
+            <p className="text-xs text-muted-foreground">নতুন ভর্তি আজ: {stats.newStudentsToday.toLocaleString('bn-BD')} জন</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-primary">
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">মোট ছাত্রছাত্রী</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalStudents.toLocaleString('bn-BD')} জন</div>
+            <p className="text-xs text-muted-foreground">সকল ব্যাচ মিলিয়ে</p>
+          </CardContent>
+        </Card>
         <Card className="border-l-4 border-yellow-500">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">ছাত্রদের মোট বাকি</CardTitle>
@@ -100,16 +118,7 @@ export default function Home() {
             <p className="text-xs text-muted-foreground">সকল ছাত্রছাত্রী থেকে</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-accent">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium text-muted-foreground">এক্টিভ ছাত্রছাত্রী</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.activeStudents.toLocaleString('bn-BD')} জন</div>
-            <p className="text-xs text-muted-foreground">নতুন ভর্তি: {stats.newStudentsToday.toLocaleString('bn-BD')} জন</p>
-          </CardContent>
-        </Card>
-        <Card className="border-l-4 border-primary">
+        <Card className="border-l-4 border-green-600">
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">নেট প্রফিট (মাসিক)</CardTitle>
           </CardHeader>
