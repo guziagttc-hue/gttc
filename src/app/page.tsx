@@ -18,8 +18,8 @@ export default function Home() {
     firestore ? collection(firestore, "transactions") : null
   ), [firestore]);
   
-  const { data: students } = useCollection<Student>(studentsQuery);
-  const { data: transactions } = useCollection<Transaction>(transactionsQuery);
+  const { data: students, loading: studentsLoading } = useCollection<Student>(studentsQuery);
+  const { data: transactions, loading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
   const getDateFromTimestamp = (timestamp: any): Date | null => {
     if (!timestamp) return null;
@@ -36,7 +36,8 @@ export default function Home() {
   }
 
   const stats = useMemo(() => {
-    if (!transactions || !students) {
+    const isLoading = studentsLoading || transactionsLoading;
+    if (isLoading || !transactions || !students) {
       return {
         totalIncome: 0,
         totalExpense: 0,
@@ -90,7 +91,7 @@ export default function Home() {
       totalDue,
       totalStudents: students.length,
     };
-  }, [transactions, students]);
+  }, [transactions, students, studentsLoading, transactionsLoading]);
 
   return (
     <div className="animate-fade-in-up">
