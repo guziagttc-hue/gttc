@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -16,6 +17,7 @@ import {
   AreaChart,
   LogOut,
   FileText,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -24,8 +26,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, useFirestore, useDoc } from "@/firebase";
 import { signOut } from "firebase/auth";
+import { doc } from "firebase/firestore";
 
 
 const navItems = [
@@ -36,6 +39,7 @@ const navItems = [
   { href: "/accounts", label: "ব্যাংক ও হিসাব", icon: Wallet },
   { href: "/reports", label: "রিপোর্ট", icon: AreaChart },
   { href: "/online-applications", label: "অনলাইন আবেদন", icon: FileText },
+  { href: "/settings", label: "সেটিংস", icon: Settings },
 ];
 
 const pageTitles: { [key: string]: string } = {
@@ -46,12 +50,19 @@ const pageTitles: { [key: string]: string } = {
   "/accounts": "ব্যাংক ও হিসাব",
   "/reports": "রিপোর্ট",
   "/online-applications": "অনলাইন আবেদনসমূহ",
+  "/settings": "সেটিংস",
 };
 
 export function Header() {
   const pathname = usePathname();
   const auth = useAuth();
   const { user } = useUser();
+  const firestore = useFirestore();
+  
+  const settingsRef = user && firestore ? doc(firestore, "settings", user.uid) : null;
+  const { data: settings } = useDoc<any>(settingsRef);
+  
+  const centerName = settings?.schoolName || "ট্রেনিং সেন্টার";
 
   const handleLogout = async () => {
     if (auth) {
@@ -73,7 +84,7 @@ export function Header() {
             <div className="flex h-16 items-center border-b border-sidebar-border bg-secondary px-6">
               <Link href="/" className="flex items-center gap-2 font-semibold">
                 <Laptop className="h-6 w-6 text-accent" />
-                <span>গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার</span>
+                <span className="truncate">{centerName}</span>
               </Link>
             </div>
             <nav className="flex-1 overflow-y-auto py-2">
@@ -102,11 +113,17 @@ export function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="flex items-center gap-2 p-2">
-              <span>{user?.email || 'অ্যাডমিন'}</span>
+              <span className="hidden sm:inline">{user?.email || 'অ্যাডমিন'}</span>
               <UserCircle className="h-8 w-8 text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+             <Link href="/settings">
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" />
+                <span>সেটিংস</span>
+              </DropdownMenuItem>
+            </Link>
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>লগ আউট</span>

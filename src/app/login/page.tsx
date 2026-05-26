@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -48,9 +49,9 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-       <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-primary">
-          <Laptop className="h-8 w-8 text-accent" />
-          <span>গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার</span>
+       <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-primary text-center">
+          <Laptop className="h-8 w-8 text-accent shrink-0" />
+          <span>ট্রেনিং সেন্টার ম্যানেজমেন্ট সিস্টেম</span>
         </div>
       <Card className="w-full max-w-md">
         <CardHeader>

@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -11,8 +12,11 @@ import {
   AreaChart,
   Laptop,
   FileText,
+  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUser, useFirestore, useDoc } from "@/firebase";
+import { doc } from "firebase/firestore";
 
 const navItems = [
   { href: "/", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
@@ -22,17 +26,25 @@ const navItems = [
   { href: "/accounts", label: "ব্যাংক ও হিসাব", icon: Wallet },
   { href: "/reports", label: "রিপোর্ট", icon: AreaChart },
   { href: "/online-applications", label: "অনলাইন আবেদন", icon: FileText },
+  { href: "/settings", label: "সেটিংস", icon: Settings },
 ];
 
 export function SideNav() {
   const pathname = usePathname();
+  const { user } = useUser();
+  const firestore = useFirestore();
+  
+  const settingsRef = user && firestore ? doc(firestore, "settings", user.uid) : null;
+  const { data: settings } = useDoc<any>(settingsRef);
+  
+  const centerName = settings?.schoolName || "ট্রেনিং সেন্টার";
 
   return (
     <aside className="hidden w-64 flex-col border-r bg-primary text-primary-foreground md:flex">
       <div className="flex h-16 items-center border-b border-sidebar-border bg-secondary px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Laptop className="h-6 w-6 text-accent" />
-          <span>গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার</span>
+          <Laptop className="h-6 w-6 text-accent shrink-0" />
+          <span className="truncate">{centerName}</span>
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto py-2">

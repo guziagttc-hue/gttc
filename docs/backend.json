@@ -1,0 +1,75 @@
+
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Student enrollment information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "age": { "type": "number" },
+        "education": { "type": "string" },
+        "address": { "type": "string" },
+        "course": { "type": "string" },
+        "totalFee": { "type": "number" },
+        "paid": { "type": "number" },
+        "due": { "type": "number" },
+        "status": { "type": "string", "enum": ["Paid", "Due"] },
+        "enrollmentStatus": { "type": "string", "enum": ["চলমান", "সম্পন্ন", "ড্রপ আউট"] },
+        "payments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string" },
+              "amount": { "type": "number" }
+            }
+          }
+        },
+        "createdAt": { "type": "object", "format": "firestore-timestamp" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Income and expense transactions",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "source": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["ক্যাশ", "বিকাশ/নগদ", "ব্যাংক"] },
+        "date": { "type": "string" },
+        "createdAt": { "type": "object", "format": "firestore-timestamp" }
+      }
+    },
+    "CenterSettings": {
+      "title": "Center Settings",
+      "description": "Settings for the training center",
+      "type": "object",
+      "properties": {
+        "schoolName": { "type": "string" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["email"]
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Student records"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Financial transactions"
+    },
+    "/settings/{userId}": {
+      "schema": "CenterSettings",
+      "description": "User specific application settings"
+    }
+  }
+}
