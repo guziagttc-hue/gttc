@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -26,6 +27,8 @@ import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const toEnglish = (s: string): string => {
   const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -54,31 +57,36 @@ export default function ExpensePage() {
 
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    const transactionsRef = firestore ? collection(firestore, "transactions") : null;
-    if (!category || !amount || !method || !transactionsRef) {
-      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "অনুগ্রহ করে সকল তথ্য পূরণ করুন।" });
+    if (!firestore) return;
+    if (!category || !amount || !method) {
+      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "সকল তথ্য পূরণ করুন।" });
       return;
     }
 
     const numericAmount = Number(toEnglish(amount));
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      toast({ variant: "destructive", title: "ভুল ইনপুট", description: "অনুগ্রহ করে টাকার পরিমাণে সঠিক সংখ্যা লিখুন।" });
-      return;
-    }
-
-    await addDoc(transactionsRef, {
+    const transactionsRef = collection(firestore, "transactions");
+    const data = {
       type: 'expense',
-      source: category, // Using 'source' field for category
+      source: category,
       amount: numericAmount,
       method: method,
-      description: '', // Optional field
+      description: '',
       date: format(new Date(), "dd-MM-yyyy"),
       createdAt: serverTimestamp(),
-    });
+    };
 
-    setCategory('');
-    setAmount('');
-    setMethod(undefined);
+    addDoc(transactionsRef, data)
+      .then(() => {
+        toast({ title: "সফল!", description: "খরচ সেভ করা হয়েছে।" });
+        setCategory(''); setAmount(''); setMethod(undefined);
+      })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'transactions',
+          operation: 'create',
+          requestResourceData: data
+        }));
+      });
   }
 
   return (

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -26,6 +27,8 @@ import { useFirestore, useCollection } from "@/firebase";
 import { collection, addDoc, serverTimestamp, query, where, orderBy } from "firebase/firestore";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const toEnglish = (s: string): string => {
   const bengaliNumerals = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -55,19 +58,15 @@ export default function IncomePage() {
 
   const handleAddIncome = async (e: React.FormEvent) => {
     e.preventDefault();
-    const transactionsRef = firestore ? collection(firestore, "transactions") : null;
-    if (!source || !amount || !method || !transactionsRef) {
-      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "অনুগ্রহ করে সকল তথ্য পূরণ করুন।" });
+    if (!firestore) return;
+    if (!source || !amount || !method) {
+      toast({ variant: "destructive", title: "ফর্ম পূরণ হয়নি", description: "সকল তথ্য পূরণ করুন।" });
       return;
     }
 
     const numericAmount = Number(toEnglish(amount));
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      toast({ variant: "destructive", title: "ভুল ইনপুট", description: "অনুগ্রহ করে টাকার পরিমাণে সঠিক সংখ্যা লিখুন।" });
-      return;
-    }
-
-    await addDoc(transactionsRef, {
+    const transactionsRef = collection(firestore, "transactions");
+    const data = {
       type: 'income',
       source: source,
       amount: numericAmount,
@@ -75,12 +74,20 @@ export default function IncomePage() {
       description: description,
       date: format(new Date(), "dd-MM-yyyy"),
       createdAt: serverTimestamp(),
-    });
+    };
 
-    setSource('');
-    setAmount('');
-    setMethod(undefined);
-    setDescription('');
+    addDoc(transactionsRef, data)
+      .then(() => {
+        toast({ title: "সফল!", description: "আয় যোগ করা হয়েছে।" });
+        setSource(''); setAmount(''); setMethod(undefined); setDescription('');
+      })
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'transactions',
+          operation: 'create',
+          requestResourceData: data
+        }));
+      });
   }
 
   return (
@@ -132,11 +139,11 @@ export default function IncomePage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">বিবরণ (ঐচ্ছিক)</Label>
+                <Label htmlFor="description">বিবরণ</Label>
                 <Input id="description" placeholder="নোট" value={description} onChange={e => setDescription(e.target.value)} />
               </div>
             </div>
-            <Button type="submit" variant="default" className="bg-green-600 hover:bg-green-700">টাকা জমা করুন</Button>
+            <Button type="submit">টাকা জমা করুন</Button>
           </form>
         </CardContent>
       </Card>

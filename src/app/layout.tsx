@@ -1,3 +1,4 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { cn } from '@/lib/utils';
@@ -5,9 +6,10 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 import { AuthGuard } from '@/components/auth-guard';
 import { ConditionalLayout } from '@/components/conditional-layout';
+import { FirebaseErrorListener } from '@/components/firebase-error-listener';
 
 export const metadata: Metadata = {
-  title: 'গুজিয়া টেকনিক্যাল ট্রেনিং সেন্টার',
+  title: 'ম্যানেজমেন্ট সিস্টেম',
   description: 'ট্রেনিং সেন্টার ম্যানেজমেন্ট সিস্টেম',
 };
 
@@ -33,6 +35,7 @@ export default function RootLayout({
               {children}
             </ConditionalLayout>
           </AuthGuard>
+          <FirebaseErrorListener />
           <Toaster />
         </FirebaseClientProvider>
       </body>
